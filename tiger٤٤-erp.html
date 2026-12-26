@@ -122,21 +122,21 @@ async function push(){
 }
 save=function(){localStorage.setItem(KEY,JSON.stringify(db));seq++;meta.dirty=true;keep();render();push()};
 async function start(user){
-  uid=user.id;el('cl-m').textContent='جاري التحميل...';
-  try{
-    let row=await fetchRow();
-    if(!row){
-      const r=await sb.from('tiger_state').upsert({id:'1',data:db,version:1},{onConflict:'id'});
-      if(r.error)throw r.error;
-      meta={v:1,dirty:false,uid};keep();
-    }else if(!(meta.dirty&&meta.uid===uid&&meta.v===row.version)){
-      if(JSON.stringify(db)!==JSON.stringify(row.data))backup();
-      apply(row);
-    }
-    ready=true;el('cl-login').style.display='none';status('محفوظ ✓ (خروج)');push();
-  }catch(e){el('cl-m').textContent='خطأ: '+e.message}
+uid=user.id;el('cl-m').textContent='جاري التحميل...';
+try{
+let row=await fetchRow();
+if(!row){
+if(!db.j||db.j.length===0){el('cl-m').textContent='ما لقيت بيانات في السحابة. افتح من تلفونك الأول.';return;}
+const r=await sb.from('tiger_state').upsert({id:'1',data:db,[STRIPPED]
+if(r.error)throw r.error;
+meta={v:1,dirty:false,uid};keep();
+}else{
+if(JSON.stringify(db)!==JSON.stringify(row.data))backup();
+apply(row);
 }
-el('cl-login').querySelector('form').onsubmit=async ev=>{
+ready=true;el('cl-login').style.display='none';status('محفوظ ✓ (خروج)');push();
+}catch(e){el('cl-m').textContent='خطأ: '+e.message}
+  }
   ev.preventDefault();
   const r=await sb.auth.signInWithPassword({email:el('cl-e').value,password:el('cl-p').value});
   if(r.error)el('cl-m').textContent='تعذر الدخول: '+r.error.message;else start(r.data.user);
