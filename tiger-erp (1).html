@@ -1,0 +1,211 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>شركة تايقر للمواد الغذائية</title><style>
+:root{--green:#145638;--green2:#19734a;--light:#eef5f0;--line:#dce8df;--ink:#19392a}
+*{box-sizing:border-box}body{margin:0;background:var(--light);font:16px Tahoma,Arial,sans-serif;color:var(--ink)}
+.sidebar{position:fixed;right:0;top:0;bottom:0;width:250px;background:#104c32;color:white;z-index:20;display:flex;flex-direction:column;padding:18px 12px;overflow:auto}
+.brand{display:flex;gap:8px;align-items:center;padding:12px 4px 22px;border-bottom:1px solid #ffffff25;font-weight:bold;line-height:1.7}.tiger-mark{width:70px;height:70px;flex:0 0 70px;border-radius:50%;background:white;border:2px solid white;display:grid;place-items:center;overflow:hidden}.tiger-mark img{width:100%;height:100%;object-fit:cover;border-radius:50%}.logo-fallback{font-size:42px;line-height:1}.logo-fallback[hidden],.tiger-mark img[hidden]{display:none}.brand>div{font-size:17px;font-weight:800;line-height:1.5}.brand small{font-size:11px}.company{font-size:21px;font-weight:800}.brand small{display:block;color:#b9d9c5;font-weight:normal}
+nav{display:flex;flex-direction:column;gap:5px;margin-top:18px}nav button{background:transparent;text-align:right;width:100%;display:flex;align-items:center;gap:12px;font:inherit;padding:12px 10px;color:#e3f1e8}nav button:hover,nav button.selected{background:#287653;color:white}nav button.selected{border-right:4px solid #b9e9a8}.nav-icon{width:24px;text-align:center;font-size:20px}
+.workspace{margin-right:250px;min-height:100vh}.topbar{background:white;border-bottom:1px solid var(--line);padding:16px 24px;display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap;position:sticky;top:0;z-index:10}.company{font-weight:bold;font-size:19px}.top-date{font-size:13px;color:#64796b;margin-top:5px}.top-balances{display:flex;gap:8px;flex-wrap:wrap}.top-balances span{background:#edf6ef;padding:9px 12px;border-radius:8px;font-size:13px}.top-balances b{display:block;margin-top:5px;color:var(--green);font-size:15px;direction:ltr;text-align:right}
+main{padding:24px;max-width:1600px;margin:auto}section{display:none;background:white;padding:24px;border:1px solid var(--line);border-radius:16px;box-shadow:0 3px 12px #123b2410}section.active{display:block}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}.cards article{background:#edf6ef;padding:18px;border:1px solid #d6eadb;border-radius:12px;min-height:105px}.cards article h2{font-size:21px;margin:12px 0 0}
+button{background:var(--green2);color:white;border:0;border-radius:8px;padding:11px 16px;cursor:pointer;font:inherit}button:hover{filter:brightness(1.08)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #6cb78a;outline-offset:2px}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}label{display:block;margin:10px 0;color:#365743}input,select{display:block;width:100%;padding:11px;border:1px solid #b8c9bd;border-radius:7px;background:white;font:inherit;margin-top:6px;color:var(--ink)}
+table{border-collapse:collapse;width:100%;margin-top:14px;font-size:14px;min-width:480px}td,th{border-bottom:1px solid var(--line);padding:12px 9px;text-align:right}th{background:#e7f3e9;color:#145638;white-space:nowrap}tbody tr:hover td{background:#f4f9f5}.scroll{overflow:auto}h2{color:var(--green);margin-top:0}h3{margin-top:24px}p{line-height:1.7}
+.menu-toggle,.overlay{display:none}
+@media(max-width:850px){.sidebar{transform:translateX(100%);transition:transform .25s;width:250px}.sidebar.open{transform:translateX(0)}.workspace{margin-right:0}.menu-toggle{display:inline-block;background:#145638;font-size:22px;padding:6px 12px}.overlay.open{display:block;position:fixed;inset:0;background:#0007;z-index:15}.topbar{padding:12px}.company{font-size:17px}.tiger-mark{width:70px;height:70px;flex-basis:70px}main{padding:12px}section{padding:16px}.top-balances{width:100%;display:grid;grid-template-columns:repeat(3,1fr)}.top-balances span{padding:8px 5px;font-size:11px}.top-balances b{font-size:13px}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cards article{padding:12px}.cards article h2{font-size:17px}}
+@media print{.sidebar,.topbar,button,form,.overlay{display:none!important}.workspace{margin:0}main{padding:0}section{border:0;box-shadow:none}}
+</style>
+<aside class="sidebar" id="sidebar"><div class="brand"><span class="tiger-mark "><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KPGNpcmNsZSBjeD0iNTAiIGN5PSI1MCIgcj0iNDkiIGZpbGw9IndoaXRlIi8+CjxnIHN0cm9rZT0iIzFiMTcxMyIgc3Ryb2tlLXdpZHRoPSIzLjIiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgo8cGF0aCBmaWxsPSIjZWU4YTI0IiBkPSJNMTUgMzggUTUgMTIgMjUgMTAgUTQwIDEwIDQxIDI5TTg1IDM4IFE5NSAxMiA3NSAxMCBRNjAgMTAgNTkgMjkiLz4KPHBhdGggZmlsbD0iI2Y2YTEzYSIgZD0iTTUwIDE1IEMyMyAxNCAxMiAzNCAxNiA1NyBDMTkgODAgMzIgOTEgNTAgOTMgQzY4IDkxIDgxIDgwIDg0IDU3IEM4OCAzNCA3NyAxNCA1MCAxNVoiLz4KPHBhdGggZmlsbD0iIzI0MjAxYyIgc3Ryb2tlPSJub25lIiBkPSJNNDggMTYgTDQwIDI1IDQ4IDMxIDQyIDM5IDUwIDQ2IDU4IDM5IDUyIDMxIDYwIDI1IDUyIDE2WiIvPgo8cGF0aCBmaWxsPSJub25lIiBzdHJva2Utd2lkdGg9IjUiIGQ9Ik0xNyAzNSBRMzQgMzQgMzggNDYgTTE0IDQ2IFEyNiA0NSAzNSA1MyBNODMgMzUgUTY2IDM0IDYyIDQ2IE04NiA0NiBRNzQgNDUgNjUgNTMgTTE5IDY2IFEyOSA2NCAzNCA3MiBNODEgNjYgUTcxIDY0IDY2IDcyIi8+CjxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0yNCA1MyBRMzIgNDQgNDUgNTMgUTM2IDY1IDI0IDUzWiBNNzYgNTMgUTY4IDQ0IDU1IDUzIFE2NCA2NSA3NiA1M1oiLz4KPGVsbGlwc2UgY3g9IjM2IiBjeT0iNTQiIHJ4PSI0IiByeT0iNSIgZmlsbD0iI2IxNmExOSIvPjxlbGxpcHNlIGN4PSI2NCIgY3k9IjU0IiByeD0iNCIgcnk9IjUiIGZpbGw9IiNiMTZhMTkiLz4KPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTUwIDU5IFEzNSA1OSAzMiA3MiBRMzMgODQgNTAgODUgUTY3IDg0IDY4IDcyIFE2NSA1OSA1MCA1OVoiLz4KPHBhdGggZmlsbD0iIzI5MjMxZSIgZD0iTTQyIDY2IFE1MCA2MyA1OCA2NiBMNTAgNzRaIi8+CjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZS13aWR0aD0iMi41IiBkPSJNNTAgNzQgVjc5IFE0MyA4NSAzOSA3NyBNNTAgNzkgUTU3IDg1IDYxIDc3Ii8+CjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZS13aWR0aD0iMS40IiBkPSJNMzIgNzAgTDkgNjQgTTMyIDc1IEw4IDc3IE02OCA3MCBMOTEgNjQgTTY4IDc1IEw5MiA3NyIvPgo8cGF0aCBmaWxsPSIjMjQyMDFjIiBzdHJva2U9Im5vbmUiIGQ9Ik0yMyA3NiBMMzQgNzkgMzggODggMjggODRaIE03NyA3NiBMNjYgNzkgNjIgODggNzIgODRaIi8+CjwvZz48L3N2Zz4=" alt="شعار شركة تايقر - وجه نمر" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="logo-fallback" hidden aria-hidden="true">🐅</span></span><div>شركة تايقر للمواد الغذائية<small>النظام المحاسبي ERP</small></div></div><nav id="nav" aria-label="القائمة الرئيسية"></nav></aside><div id="overlay" class="overlay" onclick="toggleMenu(false)"></div>
+<div class="workspace"><header class="topbar"><div style="display:flex;align-items:center;gap:8px"><button class="menu-toggle" onclick="toggleMenu()" aria-label="فتح القائمة">☰</button><span class="tiger-mark "><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj4KPGNpcmNsZSBjeD0iNTAiIGN5PSI1MCIgcj0iNDkiIGZpbGw9IndoaXRlIi8+CjxnIHN0cm9rZT0iIzFiMTcxMyIgc3Ryb2tlLXdpZHRoPSIzLjIiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgo8cGF0aCBmaWxsPSIjZWU4YTI0IiBkPSJNMTUgMzggUTUgMTIgMjUgMTAgUTQwIDEwIDQxIDI5TTg1IDM4IFE5NSAxMiA3NSAxMCBRNjAgMTAgNTkgMjkiLz4KPHBhdGggZmlsbD0iI2Y2YTEzYSIgZD0iTTUwIDE1IEMyMyAxNCAxMiAzNCAxNiA1NyBDMTkgODAgMzIgOTEgNTAgOTMgQzY4IDkxIDgxIDgwIDg0IDU3IEM4OCAzNCA3NyAxNCA1MCAxNVoiLz4KPHBhdGggZmlsbD0iIzI0MjAxYyIgc3Ryb2tlPSJub25lIiBkPSJNNDggMTYgTDQwIDI1IDQ4IDMxIDQyIDM5IDUwIDQ2IDU4IDM5IDUyIDMxIDYwIDI1IDUyIDE2WiIvPgo8cGF0aCBmaWxsPSJub25lIiBzdHJva2Utd2lkdGg9IjUiIGQ9Ik0xNyAzNSBRMzQgMzQgMzggNDYgTTE0IDQ2IFEyNiA0NSAzNSA1MyBNODMgMzUgUTY2IDM0IDYyIDQ2IE04NiA0NiBRNzQgNDUgNjUgNTMgTTE5IDY2IFEyOSA2NCAzNCA3MiBNODEgNjYgUTcxIDY0IDY2IDcyIi8+CjxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0yNCA1MyBRMzIgNDQgNDUgNTMgUTM2IDY1IDI0IDUzWiBNNzYgNTMgUTY4IDQ0IDU1IDUzIFE2NCA2NSA3NiA1M1oiLz4KPGVsbGlwc2UgY3g9IjM2IiBjeT0iNTQiIHJ4PSI0IiByeT0iNSIgZmlsbD0iI2IxNmExOSIvPjxlbGxpcHNlIGN4PSI2NCIgY3k9IjU0IiByeD0iNCIgcnk9IjUiIGZpbGw9IiNiMTZhMTkiLz4KPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTUwIDU5IFEzNSA1OSAzMiA3MiBRMzMgODQgNTAgODUgUTY3IDg0IDY4IDcyIFE2NSA1OSA1MCA1OVoiLz4KPHBhdGggZmlsbD0iIzI5MjMxZSIgZD0iTTQyIDY2IFE1MCA2MyA1OCA2NiBMNTAgNzRaIi8+CjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZS13aWR0aD0iMi41IiBkPSJNNTAgNzQgVjc5IFE0MyA4NSAzOSA3NyBNNTAgNzkgUTU3IDg1IDYxIDc3Ii8+CjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZS13aWR0aD0iMS40IiBkPSJNMzIgNzAgTDkgNjQgTTMyIDc1IEw4IDc3IE02OCA3MCBMOTEgNjQgTTY4IDc1IEw5MiA3NyIvPgo8cGF0aCBmaWxsPSIjMjQyMDFjIiBzdHJva2U9Im5vbmUiIGQ9Ik0yMyA3NiBMMzQgNzkgMzggODggMjggODRaIE03NyA3NiBMNjYgNzkgNjIgODggNzIgODRaIi8+CjwvZz48L3N2Zz4=" alt="شعار شركة تايقر - وجه نمر" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="logo-fallback" hidden aria-hidden="true">🐅</span></span><div><div class="company">شركة تايقر للمواد الغذائية</div><div class="top-date" id="topDate"></div></div></div><div class="top-balances"><span>الخزينة<b id="topCash">0.00</b></span><span>بنك الراجحي<b id="topRaj">0.00</b></span><span>بنك الرياض<b id="topRiy">0.00</b></span></div></header><main>
+<section id="dash" class="active"><h2>لوحة التحكم</h2><div id="cards" class="cards"></div><h3>آخر القيود</h3><div id="last" class="scroll"></div></section>
+<section id="opening"><h2>الأرصدة الافتتاحية</h2><p>أدخل الأرصدة الفعلية في بداية الفترة. المخزون هنا إجمالي فقط، وأدخل تفاصيل الأصناف من المشتريات أو بعد تفعيل تفصيل المخزون.</p><form id="of"></form><p id="obal"></p><button onclick="saveOpening()">حفظ الأرصدة</button></section>
+<section id="sale"><h2>فاتورة مبيعات</h2><form id="sf"></form><p id="stotal"></p><button onclick="invoice('s')">حفظ المبيعات</button></section>
+<section id="purchase"><h2>فاتورة مشتريات</h2><form id="pf"></form><p id="ptotal"></p><button onclick="invoice('p')">حفظ المشتريات</button></section>
+<section id="report"><h2>التقارير</h2><label>نوع التقرير<select id="rt" onchange="reports()"><option>ميزان المراجعة</option><option>دفتر اليومية</option><option>كشف حساب</option><option>المبيعات والمشتريات</option><option>قائمة الدخل</option><option>قائمة المركز المالي</option><option>ضريبة القيمة المضافة</option><option>المخزون</option></select></label><label>اسم الحساب / العميل / المورد<input id="filter" oninput="reports()"></label><button onclick="print()">طباعة</button> <button onclick="exportCSV()">تصدير Excel (CSV)</button><div id="reportbody" class="scroll"></div></section>
+<section id="inventory"><h2>تفصيل المخزون الافتتاحي</h2><p>أدخل أصناف المخزون، ويمكن تعديل الصنف بإدخال اسمه مرة أخرى.</p><label>الصنف<input id="iname"></label><label>الكمية<input id="iq" type="number" step="any"></label><label>التكلفة الإجمالية<input id="ic" type="number" step="0.01"></label><button onclick="addItem()">حفظ الصنف</button><div id="itemsreport"></div></section><section id="payment"><h2>التحصيل والسداد والمصروفات</h2><label>النوع<select id="paytype"><option value="عميل">تحصيل من عميل</option><option value="مورد">سداد لمورد</option><option value="expense">مصروف</option></select></label><label>اسم العميل أو المورد / نوع المصروف<input id="party"></label><label>المبلغ الإجمالي<input id="amount" type="number" step="0.01"></label><label>الحساب<select id="bank"><option value="cash">الخزينة</option><option value="raj">بنك الراجحي</option><option value="riy">بنك الرياض</option><option value="mada">مدى</option></select></label><button onclick="payment()">حفظ العملية</button></section><section id="backup"><h2>النسخ الاحتياطي</h2><button onclick="download('tiger-backup.json',JSON.stringify(db),'application/json')">تنزيل نسخة احتياطية</button><label>استعادة نسخة<input type="file" accept=".json" onchange="restore(this)"></label></section></main></div><script>
+const names={cash:'الخزينة',raj:'بنك الراجحي',riy:'بنك الرياض',mada:'مدى',stock:'مخزون مواد غذائية',customers:'العملاء',vin:'ضريبة مدخلات',suppliers:'الموردون',vout:'ضريبة مخرجات',cap:'رأس المال',sales:'المبيعات',cost:'تكلفة المبيعات',profit:'أرباح مبقاة',rent:'إيجار',salary:'رواتب',power:'كهرباء',transport:'نقل',selling:'مصروفات بيعية'};let db=JSON.parse(localStorage.getItem('tiger-v1')||'null')||{j:[],items:{},s:[],p:[]};const $=x=>document.getElementById(x), money=x=>Number(x||0).toFixed(2), esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), date=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Riyadh'});function save(){localStorage.setItem('tiger-v1',JSON.stringify(db));render()}const menuItems=[['dash','لوحة التحكم الرئيسية','▦'],['opening','الأرصدة الافتتاحية','▤'],['sale','المبيعات','🛒'],['purchase','المشتريات','▥'],['inventory','المخزون وتفصيل المخزون','□'],['payment','التحصيل والسداد والمصروفات','⇄'],['report','التقارير','▧'],['backup','النسخ الاحتياطي','⬇']];
+function toggleMenu(force){let open=force===undefined?!$('sidebar').classList.contains('open'):force;$('sidebar').classList.toggle('open',open);$('overlay').classList.toggle('open',open);$('navToggle')?.setAttribute('aria-expanded',String(open))}
+document.querySelector('.menu-toggle').id='navToggle';
+function nav(id){document.querySelectorAll('section').forEach(e=>e.classList.toggle('active',e.id===id));document.querySelectorAll('#nav button').forEach(e=>{let active=e.dataset.page===id;e.classList.toggle('selected',active);if(active)e.setAttribute('aria-current','page');else e.removeAttribute('aria-current')});toggleMenu(false);window.scrollTo(0,0);render()}
+menuItems.forEach(([id,n,ico])=>$('nav').insertAdjacentHTML('beforeend',`<button data-page="${id}" onclick="nav('${id}')"><span class="nav-icon">${ico}</span><span>${n}</span></button>`));document.addEventListener('keydown',e=>{if(e.key==='Escape')toggleMenu(false)});
+function table(rows){return '<table><tbody>'+rows.map((r,i)=>'<tr>'+r.map(v=>i===0?'<th>'+v+'</th>':'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}function balances(){let b={};db.j.forEach(j=>j.lines.forEach(([a,d,c])=>b[a]=(b[a]||0)+d-c));return b}function post(desc,lines,dt){let d=lines.reduce((a,l)=>a+l[1],0),c=lines.reduce((a,l)=>a+l[2],0);if(Math.abs(d-c)>.01)throw Error('القيد غير متوازن');db.j.push({dt,desc,lines})}function render(){let b=balances(),today=date();$('topDate').textContent=new Intl.DateTimeFormat('ar-SA',{dateStyle:'full',calendar:'gregory'}).format(new Date());['cash','raj','riy'].forEach((a,i)=>{$(['topCash','topRaj','topRiy'][i]).textContent=money(b[a])+' ر.س'});let s=db.s.filter(x=>x.dt===today),p=db.p.filter(x=>x.dt===today);let vals=[['الخزينة',b.cash],['بنك الراجحي',b.raj],['بنك الرياض',b.riy],['المخزون',b.stock],['مبيعات اليوم',s.reduce((a,x)=>a+x.net,0)],['مشتريات اليوم',p.reduce((a,x)=>a+x.net,0)],['مجمل ربح اليوم',s.reduce((a,x)=>a+x.net-x.cost,0)]];$('cards').innerHTML=vals.map(([n,v])=>`<article>${n}<h2>${money(v)} ر.س</h2></article>`).join('');$('last').innerHTML=table([['التاريخ','البيان'],...db.j.slice(-5).map(j=>[j.dt,esc(j.desc)])]);reports();calcOpening()}
+let oa=['cash','raj','riy','stock','customers','suppliers','cap'];$('of').innerHTML=oa.map(a=>`<label>${names[a]}<input type="number" step="0.01" id="o${a}" value="0"></label>`).join('');function findOpening(){return db.j.find(j=>j.desc==='القيد الافتتاحي')}function calcOpening(){}function fillOpening(){let e=findOpening();oa.forEach((a,i)=>{let l=e&&e.lines.find(x=>x[0]===a);$('o'+a).value=l?(i<4||a==='customers'?l[1]:l[2]):0})}function saveOpening(quiet){let v=oa.map(a=>+$('o'+a).value||0),lines=oa.map((a,i)=>[a,i<5?v[i]:0,i>=5?v[i]:0]),e=findOpening();if(e)e.lines=lines;else db.j.unshift({dt:date(),desc:'القيد الافتتاحي',lines});save();$('obal').textContent='✓ تم الحفظ';if(!quiet)alert('تم الحفظ')}$('of').onsubmit=()=>false;oa.forEach(a=>$('o'+a).onchange=()=>saveOpening(true));fillOpening();
+function form(id,p){$(id).innerHTML=`<label>التاريخ<input id="${p}dt" type="date" value="${date()}"></label><label>${p==='s'?'العميل':'المورد'}<input id="${p}name"></label><label>الصنف<input id="${p}item" ></label><datalist id="items"></datalist><label>الكمية<input type="number" min="0.001" step="any" id="${p}qty" value="1" oninput="calc('${p}')"></label><label>سعر الوحدة قبل الضريبة<input type="number" min="0" step="0.01" id="${p}price" oninput="calc('${p}')"></label><label>طريقة الدفع<select id="${p}pay"><option value="cash">الخزينة</option><option value="raj">بنك الراجحي</option><option value="riy">بنك الرياض</option><option value="mada">مدى</option><option value="credit">آجل</option></select></label>`}form('sf','s');form('pf','p');function calc(p){let net=Math.round((+$ (p+'qty').value||0)*(+$(p+'price').value||0)*100)/100;$(p+'total').textContent=`الصافي: ${money(net)} | الضريبة: ${money(net*.15)} | الإجمالي: ${money(net+Math.round(net*.15)/100)}`}calc('s');calc('p');
+function invoice(p){try{let dt=$(p+'dt').value,n=$(p+'name').value.trim(),item=$(p+'item').value.trim(),q=+$(p+'qty').value,price=+$(p+'price').value,pay=$(p+'pay').value;if(!dt||!n||!item||!(q>0)||!Number.isFinite(price)||price<0||$(p+'price').value==='')throw Error('أكمل جميع البيانات');let net=Math.round(q*price*100)/100,tax=Math.round(net*15)/100,total=net+tax,inv=db.items[item]||{q:0,c:0},lines=[],cost=0;if(p==='s'){if(q>inv.q)throw Error('الكمية غير متوفرة. أدخل رصيد الصنف الافتتاحي أولاً');cost=Math.round(inv.c*q*100)/100;inv.q-=q;inv.c-=cost;lines=[[pay==='credit'?'customers':pay,total,0],['sales',0,net],['vout',0,tax],['cost',cost,0],['stock',0,cost]];db.s.push({dt,n,item,q,net,tax,cost});if(pay==='credit')lines.push(['عميل: '+n,total,0],['customers',0,total]);}else{inv.q+=q;inv.c+=net;lines=[['stock',net,0],['vin',tax,0],[pay==='credit'?'suppliers':pay,0,total]];db.p.push({dt,n,item,q,net,tax});if(pay==='credit')lines.push(['suppliers',total,0],['مورد: '+n,0,total]);}db.items[item]=inv;post((p==='s'?'بيع: ':'شراء: ')+n+' - '+item,lines,dt);save();let b=balances();alert(`تم الحفظ. الخزينة ${money(b.cash)}، الراجحي ${money(b.raj)}، الرياض ${money(b.riy)}، المخزون ${money(b.stock)}، رصيد العميل ${money(b['عميل: '+n])}، رصيد المورد ${money(b['مورد: '+n])}`)}catch(e){alert(e.message)}}
+function reports(){let b=balances(),type=$('rt').value,f=$('filter').value.trim(),rows=[];let normal=a=>['suppliers','vout','cap','sales','profit'].includes(a)||a.startsWith('مورد:');if(type==='ميزان المراجعة')rows=[['الحساب','مدين','دائن'],...Object.entries(b).filter(([a])=>!a.startsWith('عميل:')&&!a.startsWith('مورد:')).map(([a,v])=>[names[a]||esc(a),money(Math.max(v,0)),money(Math.max(-v,0))]),['الإجمالي',money(Object.entries(b).filter(([a])=>!a.startsWith('عميل:')&&!a.startsWith('مورد:')).reduce((s,[a,v])=>s+Math.max(v,0),0)),money(Object.entries(b).filter(([a])=>!a.startsWith('عميل:')&&!a.startsWith('مورد:')).reduce((s,[a,v])=>s+Math.max(-v,0),0))]];else if(type==='دفتر اليومية'||type==='كشف حساب'){rows=[['التاريخ','البيان','الحساب','مدين','دائن']];db.j.forEach(j=>j.lines.forEach(([a,d,c])=>{let n=names[a]||a;if(type==='دفتر اليومية'||(f&&n.includes(f)))rows.push([j.dt,esc(j.desc),esc(n),money(d),money(c)])}))}else if(type==='المبيعات والمشتريات'){rows=[['النوع','التاريخ','الطرف','الصنف','الصافي','الضريبة'],...[...db.s.map(x=>['بيع',x]),...db.p.map(x=>['شراء',x])].map(([t,x])=>[t,x.dt,esc(x.n),esc(x.item),money(x.net),money(x.tax)])]}else if(type==='قائمة الدخل')rows=[['البند','المبلغ'],['المبيعات',money(-b.sales)],['تكلفة المبيعات',money(b.cost)],['مجمل الربح',money(-b.sales-b.cost)],...['rent','salary','power','transport','selling'].map(a=>[names[a],money(b[a])]),['صافي الربح',money(-b.sales-b.cost-['rent','salary','power','transport','selling'].reduce((t,a)=>t+(b[a]||0),0))]];else if(type==='قائمة المركز المالي')rows=[['البند','المبلغ'],...Object.entries(b).filter(([a])=>['cash','raj','riy','mada','stock','customers','vin','suppliers','vout','cap'].includes(a)).map(([a,v])=>[names[a],money(v)]),['صافي ربح الفترة',money(-b.sales-b.cost-['rent','salary','power','transport','selling'].reduce((t,a)=>t+(b[a]||0),0))]];else if(type==='ضريبة القيمة المضافة')rows=[['البند','المبلغ'],['ضريبة المخرجات',money(-b.vout)],['ضريبة المدخلات',money(b.vin)],['صافي الضريبة',money(-b.vout-b.vin)]];else rows=[['الصنف','الكمية','القيمة'],...Object.entries(db.items).map(([n,x])=>[esc(n),x.q,money(x.c)])];$('reportbody').innerHTML=table(rows)}
+function download(n,s,t){let u=URL.createObjectURL(new Blob([s],{type:t})),a=document.createElement('a');a.href=u;a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}function exportCSV(){let csv=[...$('reportbody').querySelectorAll('tr')].map(r=>[...r.children].map(c=>'"'+c.textContent.replace(/"/g,'""')+'"').join(',')).join('\r\n');download('tiger-report.csv','\ufeff'+csv,'text/csv;charset=utf-8')}function restore(el){let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!Array.isArray(x.j)||!x.items)throw Error();if(confirm('استبدال البيانات الحالية بالنسخة؟')){db=x;save();fillOpening();showItems()}}catch(e){alert('ملف غير صالح')}};r.readAsText(el.files[0])}function addItem(){let n=$('iname').value.trim(),q=+$('iq').value,c=+$('ic').value;if(!n)return alert('أدخل اسم الصنف');db.items[n]={q,c};save();showItems()}function showItems(){$('itemsreport').innerHTML=table([['الصنف','الكمية','القيمة'],...Object.entries(db.items).map(([n,x])=>[esc(n),x.q,money(x.c)])])}showItems();function payment(){let type=$('paytype').value,n=$('party').value.trim(),v=+$('amount').value,bank=$('bank').value;if(!n||!(v>0))return alert('أدخل الاسم والمبلغ');let a=type==='عميل'?'عميل: '+n:type==='مورد'?'مورد: '+n:({'إيجار':'rent','رواتب':'salary','كهرباء':'power','نقل':'transport'}[n]||'selling');let lines=type==='عميل'?[[bank,v,0],[a,0,v]]:type==='مورد'?[[a,v,0],[bank,0,v]]:[[a,v,0],[bank,0,v]];post(n,lines,date());save();alert('تم الحفظ. الخزينة '+money(balances().cash)+'، الراجحي '+money(balances().raj)+'، الرياض '+money(balances().riy))}render();nav('dash');</script>
+<style id="ext-css">
+.workspace,main,section{min-width:0;max-width:100%}
+#inventory input{min-width:0}
+.rows{display:grid;gap:10px;margin:12px 0;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.box{border:1px solid var(--line);border-radius:12px;padding:12px;background:#f7fbf8;min-width:0;overflow-wrap:anywhere}
+.box div{display:flex;justify-content:space-between;gap:8px;padding:4px 0;flex-wrap:wrap}
+.ops{max-height:320px;overflow:auto}.op{border-top:1px solid var(--line);padding:6px 0}
+.in{color:#19734a}.out{color:#b3261e}
+#report table{min-width:0;overflow-wrap:anywhere}
+@media(max-width:850px){.top-balances{grid-template-columns:repeat(3,minmax(0,1fr))}#report td,#report th{padding:8px 3px;font-size:12px;white-space:normal}}
+</style>
+<script>
+(()=>{
+const h=(t,v,c='')=>`<div><span>${t}</span><b class="${c}">${v}</b></div>`, sar=v=>money(v)+' ر.س', banks=['raj','riy','mada'];
+const field=(t,id,type='text')=>`<label>${t}<input id="${id}" type="${type}"${type==='number'?' step="any"':''}></label>`;
+const P=()=>db.partners||(db.partners={});let current='';
+/* البنوك */
+document.querySelector('main').insertAdjacentHTML('beforeend',`<section id="banks-page"><h2>حسابات البنوك</h2><div id="banks" class="rows"></div><div class="box">${'<b>إضافة عملية بنكية</b>'}<label>البنك<select id="bb"><option value="raj">بنك الراجحي</option><option value="riy">بنك الرياض</option></select></label><label>النوع<select id="bt"><option value="in">داخلة</option><option value="out">خارجة</option></select></label>${field('المبلغ','ba','number')}${field('التاريخ','bd','date')}${field('البيان','bn')}<button id="bsave">حفظ العملية</button></div></section>`);
+$('bd').value=date();
+$('bsave').onclick=()=>{let a=$('bb').value,v=+$('ba').value,n=$('bn').value.trim(),dt=$('bd').value;if(!(v>0)||!n||!dt)return alert('أدخل المبلغ والتاريخ والبيان');let i=$('bt').value==='in';post(n,[[a,i?v:0,i?0:v],['حركات بنكية',i?0:v,i?v:0]],dt);$('ba').value=$('bn').value='';save()};
+function showBanks(){let b=balances();$('banks').innerHTML=banks.map(a=>{let ops=[];db.j.forEach(j=>j.lines.forEach(([x,d,c])=>{if(x===a&&d-c)ops.push([j.dt,j.desc,d-c])}));ops.sort((x,y)=>y[0].localeCompare(x[0]));return `<div class="box">${h(names[a],sar(b[a]))}<div class="ops">${ops.map(([dt,n,v])=>`<div class="op"><span>${dt} — ${esc(n)}</span><b class="${v>0?'in':'out'}">${v>0?'داخل':'خارج'} ${sar(Math.abs(v))}</b></div>`).join('')||'<p>لا توجد عمليات</p>'}</div></div>`}).join('')}
+/* المخزون */
+$('ic').parentElement.insertAdjacentHTML('afterend',field('سعر البيع للوحدة','isp','number'));
+const add0=addItem;addItem=function(){let n=$('iname').value.trim(),old=db.items[n]?.sp,v=$('isp').value;add0();if(n&&db.items[n]){let sp=v===''?old:+v;if(sp!==undefined){db.items[n].sp=sp;save();showItems()}}};
+showItems=function(){$('itemsreport').innerHTML='<div class="rows">'+(Object.entries(db.items).map(([n,x])=>{let sp=x.sp??[...db.s].reverse().find(s=>s.item===n);if(typeof sp==='object')sp=sp.net/sp.q;return `<div class="box">${h('الصنف',esc(n))}${h('الكمية',x.q)}${h('سعر الشراء',x.q?sar(x.c/x.q):'—')}${h('سعر البيع',sp===undefined?'—':sar(sp))}${h('الرصيد',sar(x.c))}</div>`}).join('')||'<p>لا توجد أصناف</p>')+'</div>'};
+/* الشركاء */
+$('inventory').insertAdjacentHTML('beforeend',`<h3>الأصحاب (الشركاء)</h3><div id="plist" class="rows"></div>${field('اسم الصاحب','pn')}${field('رأس المال','pc','number')}${field('الحصة %','pr','number')}<button id="psave">حفظ الصاحب</button>`);
+document.querySelector('main').insertAdjacentHTML('beforeend','<section id="partner"></section>');
+function showPartners(){let k=Object.keys(P());$('plist').innerHTML=k.map((n,i)=>`<button data-i="${i}">${esc(n)}</button>`).join('');$('plist').querySelectorAll('button').forEach(e=>e.onclick=()=>{current=k[+e.dataset.i];nav('partner')})}
+$('psave').onclick=()=>{let n=$('pn').value.trim();if(!n)return alert('أدخل اسم الصاحب');P()[n]={cap:+$('pc').value||0,pct:+$('pr').value||0,w:P()[n]?.w||[]};$('pn').value=$('pc').value=$('pr').value='';save()};
+function showPartner(){let x=P()[current];if(!x){$('partner').innerHTML='';return}if($('partner').contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;let b=balances(),profit=-(b.sales||0)-(b.cost||0)-['rent','salary','power','transport','selling'].reduce((t,a)=>t+(b[a]||0),0),w=x.w.reduce((t,o)=>t+o.v,0),share=profit*x.pct/100;
+$('partner').innerHTML=`<button id="back">رجوع للمخزون</button><h2>${esc(current)}</h2><div class="box">${h('رأس المال',sar(x.cap))}${h('الحصة',x.pct+'%')}${h('نصيبه من صافي الربح',sar(share))}${h('المسحوبات',sar(w))}${h('الصافي (رأس المال + الربح − المسحوبات)',sar(x.cap+share-w))}</div><h3>المسحوبات</h3>${x.w.map(o=>`<div class="op">${o.dt} — ${esc(o.n)}: <b>${sar(o.v)}</b></div>`).join('')||'<p>لا توجد مسحوبات</p>'}${field('المبلغ','wa','number')}${field('البيان','wn')}<label>من حساب<select id="wb"><option value="cash">الخزينة</option><option value="raj">بنك الراجحي</option><option value="riy">بنك الرياض</option><option value="mada">مدى</option></select></label><button id="wsave">حفظ السحب</button>`;
+$('back').onclick=()=>nav('inventory');$('wsave').onclick=()=>{let v=+$('wa').value,n=$('wn').value.trim()||'سحب';if(!(v>0))return alert('أدخل المبلغ');x.w.push({dt:date(),v,n});post('سحب '+current+' - '+n,[['مسحوبات: '+current,v,0],[$('wb').value,0,v]],date());document.activeElement.blur();save()}}
+/* التقارير */
+$('rt').insertAdjacentHTML('beforeend','<option>تقرير الموردين</option><option>تقرير العملاء</option>');
+const rep0=reports;reports=function(){let t=$('rt').value;if(t!=='تقرير الموردين'&&t!=='تقرير العملاء')return rep0();let s=t==='تقرير الموردين',pre=s?'مورد: ':'عميل: ',f=$('filter').value.trim(),m={};db.j.forEach(j=>j.lines.forEach(([a,d,c])=>{if(!a.startsWith(pre))return;let n=a.slice(pre.length),r=m[n]||(m[n]=[0,0]);r[0]+=s?c:d;r[1]+=s?d:c}));$('reportbody').innerHTML=table([[s?'المورد':'العميل',s?'المطلوب':'عليه','المدفوع','المتبقي'],...Object.entries(m).filter(([n])=>n.includes(f)).map(([n,[q,p]])=>[esc(n),money(q),money(p),money(q-p)])])};
+const r0=render;render=function(){r0();showBanks();showItems();showPartners();showPartner()};
+/* الصفحات الجديدة */
+const rb=document.querySelector('#nav [data-page="report"]');
+[['banks-page','حسابات البنوك','🏦'],['assets','الأصول الثابتة','🚚'],['tree','شجرة الحسابات','🌳']].forEach(([id,n,i])=>rb.insertAdjacentHTML('beforebegin',`<button data-page="${id}" onclick="nav('${id}')"><span class="nav-icon">${i}</span><span>${n}</span></button>`));
+document.querySelector('main').insertAdjacentHTML('beforeend',`<section id="assets"><h2>الأصول الثابتة</h2>${field('اسم الأصل','an')}${field('القيمة','av','number')}${field('تاريخ الشراء','ad','date')}${field('العمر الإنتاجي بالسنوات (للإهلاك)','ay','number')}<button id="asave">حفظ الأصل</button><div id="alist" class="rows"></div></section><section id="tree"><h2>شجرة الحسابات</h2><div id="tlist" class="rows"></div></section>`);
+$('ad').value=date();
+const A=()=>db.assets||(db.assets=[]);
+const dep=x=>{let yearly=x.y>0?x.v/x.y:0,age=Math.max(0,(Date.parse(date())-Date.parse(x.dt))/31557600000);return[yearly,Math.min(x.v,yearly*age)]};
+$('asave').onclick=()=>{let n=$('an').value.trim(),v=+$('av').value,y=+$('ay').value,dt=$('ad').value;if(!n||!(v>0)||!(y>0)||!dt)return alert('أكمل بيانات الأصل');A().push({n,v,y,dt});$('an').value=$('av').value=$('ay').value='';save()};
+function showAssets(){$('alist').innerHTML=A().map((x,i)=>{let[yr,acc]=dep(x);return `<div class="box">${h('الأصل',esc(x.n))}${h('القيمة',sar(x.v))}${h('تاريخ الشراء',x.dt)}${h('الإهلاك السنوي',sar(yr))}${h('مجمع الإهلاك',sar(acc))}${h('صافي القيمة',sar(x.v-acc))}<button data-i="${i}">حذف</button></div>`}).join('')||'<p>لا توجد أصول</p>';$('alist').querySelectorAll('button').forEach(e=>e.onclick=()=>{e.textContent='اضغط مرة تانية للتأكيد';e.onclick=()=>{A().splice(+e.dataset.i,1);save()}})}
+function showTree(){let b=balances(),v=a=>b[a]||0,sum=p=>Object.keys(b).filter(a=>a.startsWith(p)).reduce((t,a)=>t+b[a],0),cost=A().reduce((t,x)=>t+x.v,0),acc=A().reduce((t,x)=>t+dep(x)[1],0),ex=['cost','rent','salary','power','transport','selling'],profit=-v('sales')-ex.reduce((t,a)=>t+v(a),0);
+let g=[['الأصول',[...['cash','raj','riy','mada','stock'].map(a=>[names[a],v(a)]),['العملاء',v('customers')+sum('عميل: ')],['ضريبة مدخلات',v('vin')],['الأصول الثابتة',cost],['مجمع الإهلاك',-acc]]],['الخصوم',[['الموردون',-v('suppliers')-sum('مورد: ')],['ضريبة مخرجات',-v('vout')]]],['الإيرادات',[['المبيعات',-v('sales')]]],['المصروفات',[...ex.map(a=>[names[a],v(a)]),['إهلاك الأصول (للعلم)',acc]]],['حقوق الملكية',[['رأس المال',-v('cap')],['المسحوبات',-sum('مسحوبات: ')],['حركات بنكية',-v('حركات بنكية')],['صافي الربح',profit]]]];
+$('tlist').innerHTML=g.map(([t,r])=>`<div class="box"><h3>${t}</h3>${r.map(([n,x])=>h(n,sar(x))).join('')}</div>`).join('')}
+const r1=render;render=function(){r1();showAssets();showTree()};
+render();
+})();
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+(()=>{
+const sb=supabase.createClient('https://wndbkzwremwufqvpqozq.supabase.co','sb_publishable_OF2G-0sh8tYkoHeJx96AQg_UB1ksSTV');
+const KEY='tiger-v1',META='tiger-sync';
+let uid=null,meta=JSON.parse(localStorage.getItem(META)||'null')||{v:0,dirty:false},seq=0,busy=false,ready=false;
+document.body.insertAdjacentHTML('beforeend','<div id="cl-login" style="position:fixed;inset:0;z-index:9999;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;direction:rtl"><form style="width:min(320px,90%);display:grid;gap:10px"><h3>تسجيل الدخول</h3><input id="cl-e" type="email" autocomplete="off" placeholder="البريد" required><input id="cl-p" type="password" autocomplete="new-password" placeholder="كلمة المرور" required><button>دخول</button><div id="cl-m"></div></form></div>');
+document.getElementById('nav').insertAdjacentHTML('beforeend','<button id="cl-s" type="button" style="background:#145638"><span class="nav-icon">⏻</span><span>تسجيل خروج</span></button>');
+const el=id=>document.getElementById(id),status=()=>{};
+const keep=()=>localStorage.setItem(META,JSON.stringify(meta));
+const backup=()=>localStorage.setItem(KEY+'-backup-'+Date.now(),JSON.stringify(db));
+function apply(row){
+  const same=JSON.stringify(db)===JSON.stringify(row.data);
+  meta={v:row.version,dirty:false,uid};keep();
+  if(same)return;
+  db=row.data;localStorage.setItem(KEY,JSON.stringify(db));render();fillOpening();showItems();
+}
+const fetchRow=async()=>{const r=await sb.from('tiger_state').select('data,version').eq('id','1').maybeSingle();if(r.error)throw r.error;return r.data};
+async function push(){
+  if(busy||!ready)return;busy=true;
+  try{
+    while(meta.dirty){
+      status('جاري الحفظ...');
+      const n=seq,r=await sb.from('tiger_state').update({data:db,version:meta.v+1}).eq('id','1').eq('version',meta.v).select('version');
+      if(r.error)throw r.error;
+      if(!r.data.length){
+        backup();const row=await fetchRow();apply(row);
+        alert('تم تعديل البيانات من جهاز آخر. حمّلنا النسخة الأحدث، فأعد إدخال آخر عملية.');break;
+      }
+      meta.v++;if(n===seq)meta.dirty=false;keep();
+    }
+    status('محفوظ ✓ (خروج)');
+  }catch(e){status('لم يُحفظ في السحابة (خروج)')}
+  busy=false;
+}
+save=function(){localStorage.setItem(KEY,JSON.stringify(db));seq++;meta.dirty=true;keep();render();push()};
+async function start(user){
+  uid=user.id;el('cl-m').textContent='جاري التحميل...';
+  try{
+    let row=await fetchRow();
+    if(!row){
+      const r=await sb.from('tiger_state').upsert({id:'1',data:db,version:1},{onConflict:'id'});
+      if(r.error)throw r.error;
+      meta={v:1,dirty:false,uid};keep();
+    }else if(!(meta.dirty&&meta.uid===uid&&meta.v===row.version)){
+      if(JSON.stringify(db)!==JSON.stringify(row.data))backup();
+      apply(row);
+    }
+    ready=true;el('cl-login').style.display='none';status('محفوظ ✓ (خروج)');push();
+  }catch(e){el('cl-m').textContent='خطأ: '+e.message}
+}
+el('cl-login').querySelector('form').onsubmit=async ev=>{
+  ev.preventDefault();
+  const r=await sb.auth.signInWithPassword({email:el('cl-e').value,password:el('cl-p').value});
+  if(r.error)el('cl-m').textContent='تعذر الدخول: '+r.error.message;else start(r.data.user);
+};
+el('cl-s').onclick=async()=>{
+  el('cl-s').disabled=true;ready=false;
+  // ننتظر Supabase بحد أقصى 3 ثوانٍ (حتى لو الإنترنت مقطوع)
+  try{await Promise.race([sb.auth.signOut({scope:'local'}),new Promise(r=>setTimeout(r,3000))])}catch(e){}
+  // مسح الجلسة من الجهاز في كل الأحوال
+  [localStorage,sessionStorage].forEach(st=>Object.keys(st).filter(k=>k.startsWith('sb-wndbkzwremwufqvpqozq-')).forEach(k=>st.removeItem(k)));
+  location.reload();
+};
+document.addEventListener('visibilitychange',async()=>{
+  if(document.hidden||!ready||busy)return;
+  if(meta.dirty)return push();
+  try{const row=await fetchRow();if(row&&row.version>meta.v&&!meta.dirty)apply(row)}catch(e){}
+});
+window.addEventListener('online',push);
+sb.auth.getSession().then(r=>{if(r.data.session)start(r.data.session.user)});
+})();
+</script>
+<script>
+/* بحث واختيار تلقائي للعملاء والموردين والأصناف */
+(()=>{
+const F={sname:'c',pname:'v',sitem:'i',pitem:'i',iname:'i',party:'x'};
+const box=document.createElement('div');let cur=null;
+box.dir='rtl';box.style.cssText='position:absolute;z-index:14;display:none;max-height:230px;overflow:auto;background:#fff;color:#1d2b22;border:1px solid #145638;border-radius:8px;box-shadow:0 8px 20px #0003';
+document.body.appendChild(box);
+const norm=t=>String(t).trim().toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');
+function names(prefix,list){
+  const set=new Set(list.map(x=>x.n));
+  db.j.forEach(e=>e.lines.forEach(l=>{if(String(l[0]).startsWith(prefix))set.add(l[0].slice(prefix.length))}));
+  return [...set].filter(Boolean).sort((a,b)=>a.localeCompare(b,'ar'));
+}
+function options(id){
+  let t=F[id];
+  if(t==='x'){const p=document.getElementById('paytype').value;t=p==='عميل'?'c':p==='مورد'?'v':''}
+  if(t==='c')return names('عميل: ',db.s).map(n=>[n,'']);
+  if(t==='v')return names('مورد: ',db.p).map(n=>[n,'']);
+  if(t!=='i')return [];
+  return Object.entries(db.items).map(([n,x])=>{
+    const last=[...(id==='pitem'?db.p:db.s)].reverse().find(r=>r.item===n&&r.q);
+    const price=last?'آخر سعر: '+money(last.net/last.q):'متوسط التكلفة: '+money(x.q?x.c/x.q:0);
+    return [n,price+' | الرصيد: '+x.q];
+  });
+}
+const close=()=>{box.style.display='none';cur=null};
+function show(input){
+  const q=norm(input.value),list=options(input.id).filter(o=>norm(o[0]).includes(q));
+  if(!list.length)return close();
+  cur=input;box.textContent='';
+  list.forEach(([n,info])=>{
+    const d=document.createElement('div');d.style.cssText='padding:11px 12px;cursor:pointer;border-bottom:1px solid #e3ece6;text-align:right';
+    const a=document.createElement('b');a.textContent=n;d.appendChild(a);
+    if(info){const m=document.createElement('small');m.textContent=info;m.style.cssText='display:block;color:#64796b';d.appendChild(m)}
+    d.onclick=()=>{input.value=n;close();input.dispatchEvent(new Event('change',{bubbles:true}))};
+    box.appendChild(d);
+  });
+  const r=input.getBoundingClientRect();
+  Object.assign(box.style,{display:'block',top:r.bottom+scrollY+2+'px',left:r.left+scrollX+'px',width:r.width+'px'});
+}
+box.addEventListener('mousedown',e=>e.preventDefault());
+['input','focusin'].forEach(ev=>document.addEventListener(ev,e=>{
+  if(F[e.target.id]){e.target.setAttribute('autocomplete','off');show(e.target)}else if(ev==='focusin')close();
+}));
+document.addEventListener('pointerdown',e=>{if(e.target!==cur&&!box.contains(e.target))close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='Tab')close()});
+window.addEventListener('resize',()=>{if(cur)show(cur)});
+})();
+</script>
+</html>
