@@ -327,11 +327,6 @@ const opt=o=>Object.entries(o).map(([k,v])=>`<option value="${k}">${v}</option>`
 const inp=(t,id,type='text',v='')=>`<label>${t}<input id="${id}" type="${type}" step="any" value="${v}"></label>`;
 const sel=(t,id,o)=>`<label>${t}<select id="${id}">${opt(o)}</select></label>`;
 const add=(id,h)=>$(id).insertAdjacentHTML('beforeend',h);
-for(const[k,sec,title,p,ctl]of[['c','sale','تحصيل من عميل','عميل: ','customers'],['v','purchase','سداد لمورد','مورد: ','suppliers']]){
- add(sec,`<div class="box"><h3>${title}</h3>`+inp(k==='c'?'اسم العميل':'اسم المورد',k+'party')+inp('المبلغ',k+'amt','number')+sel(k==='c'?'استلام في':'الدفع من',k+'bank',B)+inp('التاريخ',k+'date','date',date())+`<button type="button" id="${k}pay">${title}</button></div>`);
- $(k+'pay').onclick=()=>{const n=$(k+'party').value.trim(),v=+$(k+'amt').value,bank=$(k+'bank').value,dt=$(k+'date').value;
-  if(!n||!(v>0)||!dt)return alert('أدخل الاسم والمبلغ والتاريخ');
-  post(n,k==='c'?[[bank,v,0],[p+n,0,v]]:[[p+n,v,0],[bank,0,v]],dt);$(k+'party').value=$(k+'amt').value='';save();alert('تم الحفظ')}}
 add('expenses',inp('البيان','xn')+sel('حساب المصروف','xa',{rent:X.rent,power:X.power,transport:X.transport,selling:X.selling,'اتصالات':'اتصالات وإنترنت','صيانة':'صيانة','رسوم حكومية':'رسوم حكومية','مصروفات إدارية':'مصروفات إدارية'})+inp('المبلغ','xm','number')+sel('الدفع من','xk',{...B,due:'آجل (غير مدفوع)'})+inp('التاريخ','xt','date',date())+'<button type="button" id="xsave">حفظ المصروف</button><div id="xlist"></div>');
 /* المصروفات اليدوية فقط: قيود الرواتب والأصول تُدار من صفحاتها */
 const manual=j=>!/^(W|FA:)/.test(j.ref||'')&&j.lines.length===2&&X[j.lines[0][0]]&&(B[j.lines[1][0]]||j.lines[1][0].startsWith('التزام: '));
@@ -678,6 +673,45 @@ const lm=q('liab');lm.lastElementChild.textContent='الالتزامات الم�
 const top=$('topCash').parentElement.parentElement,n0=nav;nav=function(id){n0(id);top.style.display=id==='banks-page'?'none':''};
 old.forEach(x=>{if(x.tagName!=='H2')x.hidden=true});
 const r=render;render=function(){numberJ();r();returns();tree();opening();bank();liab();branches();manualList();if(data){data=build();show()}vat()};render();
+})();
+</script>
+<style>.vform{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px;color:#0c1a2b;font-weight:700}.vform .wide{grid-column:1/-1}.vform input,.vform select{width:100%;min-width:0}.vbtn{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.vbtn button{font-weight:800}.vbtn .alt{background:#d4a62a;color:#0c1a2b}</style>
+<script>
+/* ===== سندات القبض والصرف ===== */
+(()=>{
+const B={cash:'الخزينة',raj:'بنك الراجحي',riy:'بنك الرياض',mada:'حساب وسيط مدى'};
+const T={c:{page:'rcpt',title:'سند قبض',pre:'عميل: ',who:'العميل',acc:'التحصيل في',no:'RV-',inv:'s',after:'sret'},v:{page:'pay',title:'سند صرف',pre:'مورد: ',who:'المورد',acc:'الدفع من',no:'PV-',inv:'p',after:'pret'}};
+const h=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const nextNo=k=>{db.vSeq=db.vSeq||{};return T[k].no+String((db.vSeq[k]||0)+1).padStart(4,'0')};
+const take=k=>{const n=nextNo(k);db.vSeq[k]=(db.vSeq[k]||0)+1;return n};
+/* ترقيم العمليات السابقة على نفس القيد دون إنشاء قيد جديد */
+function adopt(){for(const j of db.j){if(j.v||j.ref||j.lines.length!==2)continue;for(const k in T){const bank=j.lines.find(l=>B[l[0]]&&(k==='c'?l[1]:l[2])>0),p=j.lines.find(l=>String(l[0]).startsWith(T[k].pre)&&(k==='c'?l[2]:l[1])>0);if(bank&&p&&j.desc===p[0].slice(T[k].pre.length))j.v={k,no:take(k),party:j.desc,bank:bank[0],amt:k==='c'?bank[1]:bank[2],note:''}}}}
+const parties=k=>[...new Set([...(db[T[k].inv]||[]).map(x=>x.n),...db.j.flatMap(j=>j.lines.map(l=>String(l[0])).filter(a=>a.startsWith(T[k].pre)).map(a=>a.slice(T[k].pre.length)))])].filter(Boolean).sort((a,b)=>a.localeCompare(b,'ar'));
+function print1(k,j){const t=T[k],x=j.v;$('printdoc').innerHTML=$('orghead').innerHTML+`<h2 style="text-align:center">${t.title} رقم ${h(x.no)}</h2>`+table([['التاريخ',h(j.dt)],['اسم '+t.who,h(x.party)],['المبلغ',money(x.amt)+' ر.س'],[t.acc,B[x.bank]],['البيان والملاحظات',h(x.note)||'-']])+'<p style="display:flex;justify-content:space-between;margin-top:50px"><span>المحاسب: ................</span><span>المستلم: ................</span></p>';document.body.classList.add('pdoc');print()}
+const draws=[];
+for(const k in T){const t=T[k],P=t.page;
+document.querySelector('main').insertAdjacentHTML('beforeend',`<section id="${P}"><h2>${t.title}</h2><div class="vform"><label>رقم السند<input id="${P}no" readonly></label><label>التاريخ<input id="${P}dt" type="date" value="${date()}"></label><label>اسم ${t.who}<select id="${P}n"></select></label><label>المبلغ (ر.س)<input id="${P}amt" type="number" min="0.01" step="0.01" inputmode="decimal"></label><label>${t.acc}<select id="${P}bank">${Object.entries(B).map(([a,n])=>`<option value="${a}">${n}</option>`).join('')}</select></label><label class="wide">البيان والملاحظات<input id="${P}note"></label></div><div class="vbtn"><button type="button" id="${P}save">حفظ السند</button><button type="button" class="alt" id="${P}print">طباعة السند</button><button type="button" id="${P}new">سند جديد</button></div><h3>السندات السابقة</h3><input id="${P}q" type="search" placeholder="بحث بالرقم أو الاسم أو التاريخ أو البيان"><div id="${P}list"></div></section>`);
+const btn=document.createElement('button');btn.type='button';btn.dataset.page=P;btn.innerHTML=`<span class="nav-icon">🧾</span><span>${t.title}</span>`;btn.onclick=()=>nav(P);document.querySelector(`#nav [data-page="${t.after}"]`).after(btn);
+const E=id=>$(P+id);let cur=null,editing=false;
+const clear=()=>{cur=null;editing=false;E('n').value=E('amt').value=E('note').value='';E('dt').value=date();draw()};
+const load=(j,edit)=>{cur=j;editing=edit;const x=j.v;draw();if(![...E('n').options].some(o=>o.value===x.party))E('n').add(new Option(x.party,x.party));E('no').value=x.no;E('dt').value=j.dt;E('n').value=x.party;E('amt').value=x.amt;E('bank').value=x.bank;E('note').value=x.note;E('save').textContent=edit?'حفظ التعديل':'تم الحفظ';E('save').disabled=!edit;window.scrollTo(0,0)};
+function draw(){const sel=E('n').value;E('n').innerHTML=`<option value="">اختر ${t.who}</option>`+parties(k).map(n=>`<option value="${h(n)}">${h(n)}</option>`).join('');E('n').value=sel;
+ if(cur&&!db.j.includes(cur)){const f=db.j.find(j=>j.v?.no===cur.v.no);cur=f||null;if(!f)editing=false}
+ if(!cur){E('no').value=nextNo(k);E('save').textContent='حفظ السند';E('save').disabled=false}
+ const f=E('q').value.trim(),rows=db.j.filter(j=>j.v?.k===k&&[j.v.no,j.v.party,j.v.note,j.dt,j.v.amt].join(' ').includes(f)).reverse();
+ E('list').innerHTML=rows.length?`<div class="scroll">${table([['الرقم','التاريخ',t.who,'المبلغ',t.acc,'البيان','إجراءات'],...rows.map(j=>[j.v.no,j.dt,h(j.v.party),money(j.v.amt),B[j.v.bank],h(j.v.note),`<button type="button" data-no="${j.v.no}" data-a="e">تعديل</button> <button type="button" data-no="${j.v.no}" data-a="p">طباعة</button>`])])}</div>`:'<p>لا توجد سندات</p>'}
+E('q').oninput=draw;E('new').onclick=clear;
+E('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const j=db.j.find(x=>x.v?.no===b.dataset.no);b.dataset.a==='e'?load(j,true):print1(k,j)};
+E('print').onclick=()=>cur?print1(k,cur):alert('احفظ السند أولاً');
+E('save').onclick=()=>{const n=E('n').value,v=Math.round((+E('amt').value||0)*100)/100,bank=E('bank').value,dt=E('dt').value,note=E('note').value.trim();
+ if(!n||!(v>0)||!dt)return alert('اختر الاسم وأدخل المبلغ والتاريخ');
+ if(cur&&!editing)return;
+ const lines=k==='c'?[[bank,v,0],[t.pre+n,0,v]]:[[t.pre+n,v,0],[bank,0,v]],no=cur?cur.v.no:take(k),desc=`${t.title} ${no} - ${n}${note?' - '+note:''}`;
+ let j=cur;
+ if(j){(db.vLog=db.vLog||[]).push({at:new Date().toISOString(),dt:j.dt,v:j.v,lines:j.lines});Object.assign(j,{dt,desc,lines})}else{post(desc,lines,dt);j=db.j[db.j.length-1];j.ref=no}
+ j.v={k,no,party:n,bank,amt:v,note};cur=j;editing=false;save();load(j,false);alert('تم الحفظ')};
+draws.push(draw)}
+const r=render;render=function(){adopt();r();draws.forEach(d=>d())};render();
 })();
 </script>
 <script>
