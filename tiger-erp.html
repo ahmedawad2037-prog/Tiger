@@ -19,6 +19,7 @@ table{border-collapse:collapse;width:100%;margin-top:14px;font-size:14px;min-wid
 .dbf{display:flex;flex-wrap:wrap;gap:8px}.dbf>*{width:auto;margin:0}.dbg{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));grid-auto-rows:1fr}.dbc{background:#fff;color:#1d3326;border:1px solid var(--line);border-top:4px solid #d4a62a;border-radius:12px;padding:10px;margin:0;text-align:right;font:inherit;cursor:pointer}.dbc small{display:block;color:#64796b}.dbc b{display:block;font-size:19px;margin-top:6px}.gd{color:#15743f}.bd{color:#c0392b}.wn{color:#c66a00}.br{display:grid;grid-template-columns:70px 1fr auto;gap:6px;align-items:center;font-size:13px;margin:4px 0}.br i{display:block;height:10px;border-radius:5px;background:var(--green);min-width:2px}
 #nav .sub{padding-inline-start:18px}#nav .sub[hidden]{display:none}
 .sidebar,aside{overflow-y:auto}#printdoc{color:#000}#rw .h td{background:#edf6ef;font-weight:bold}
+[hidden]{display:none!important}.sidebar{overflow-y:auto}#nav .sub button{font-size:.9em}#nav .sub button.selected{background:#2a7a55;color:#f0c95a;border-right:4px solid #d4a62a}
 </style>
 <aside class="sidebar" id="sidebar"><div class="brand"><span class="tiger-mark "><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI1MCIgZmlsbD0iIzEwNGMzMiIvPjxwYXRoIGZpbGw9IiNkNGE2MmEiIGQ9Ik02MiA3NFY2M2g2djExek03MSA3NFY1NWg2djE5ek04MCA3NFY0Nmg2djI4eiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2Utd2lkdGg9IjUiPjxwYXRoIGQ9Ik0zOSA3NlY2MEwyNyAzOU0zOSA2MEw0OSAzNCIvPjxwYXRoIGQ9Ik0yNyAzOWwtMTMtMU0yNyAzOWwtMTEtOU0yNyAzOWwtMy0xM00yNyAzOWw3LTExTTI3IDM5bDEyLTQiLz48cGF0aCBkPSJNNDkgMzRsLTEzLTFNNDkgMzRsLTExLTlNNDkgMzRsLTMtMTNNNDkgMzRsNy0xMU00OSAzNGwxMi00Ii8+PHBhdGggc3Ryb2tlLXdpZHRoPSIzIiBkPSJNMzkgNzZMMjUgODVNMzkgNzZ2MTNNMzkgNzZsMTQgOSIvPjwvZz48cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiNkNGE2MmEiIHN0cm9rZS13aWR0aD0iNSIgZD0iTTU2IDUyTDY4IDQwbDYgNEw4NiAyNiIvPjxwYXRoIGZpbGw9IiNkNGE2MmEiIGQ9Ik05MSAxOUw4OCAzNUw3NiAyNnoiLz48L3N2Zz4=" alt="شعار أمدوم" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="logo-fallback" hidden aria-hidden="true">🌴</span></span><div>أمدوم ERP<small dir="ltr" style="text-align:right;color:#e8c35a">AMDOOM ERP</small><small>نظام الإدارة المالية والمحاسبية</small></div></div><nav id="nav" aria-label="القائمة الرئيسية"></nav></aside><div id="overlay" class="overlay" onclick="toggleMenu(false)"></div>
 <div class="workspace"><header class="topbar"><div style="display:flex;align-items:center;gap:8px"><button class="menu-toggle" onclick="toggleMenu()" aria-label="فتح القائمة">☰</button><span class="tiger-mark "><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI1MCIgZmlsbD0iIzEwNGMzMiIvPjxwYXRoIGZpbGw9IiNkNGE2MmEiIGQ9Ik02MiA3NFY2M2g2djExek03MSA3NFY1NWg2djE5ek04MCA3NFY0Nmg2djI4eiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2Utd2lkdGg9IjUiPjxwYXRoIGQ9Ik0zOSA3NlY2MEwyNyAzOU0zOSA2MEw0OSAzNCIvPjxwYXRoIGQ9Ik0yNyAzOWwtMTMtMU0yNyAzOWwtMTEtOU0yNyAzOWwtMy0xM00yNyAzOWw3LTExTTI3IDM5bDEyLTQiLz48cGF0aCBkPSJNNDkgMzRsLTEzLTFNNDkgMzRsLTExLTlNNDkgMzRsLTMtMTNNNDkgMzRsNy0xMU00OSAzNGwxMi00Ii8+PHBhdGggc3Ryb2tlLXdpZHRoPSIzIiBkPSJNMzkgNzZMMjUgODVNMzkgNzZ2MTNNMzkgNzZsMTQgOSIvPjwvZz48cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiNkNGE2MmEiIHN0cm9rZS13aWR0aD0iNSIgZD0iTTU2IDUyTDY4IDQwbDYgNEw4NiAyNiIvPjxwYXRoIGZpbGw9IiNkNGE2MmEiIGQ9Ik05MSAxOUw4OCAzNUw3NiAyNnoiLz48L3N2Zz4=" alt="شعار أمدوم" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="logo-fallback" hidden aria-hidden="true">🌴</span></span><div><div class="company" id="orgname">أمدوم ERP</div><div class="top-date" id="topDate"></div></div></div><div class="top-balances"><span>الخزينة<b id="topCash">0.00</b></span><span>بنك الراجحي<b id="topRaj">0.00</b></span><span>بنك الرياض<b id="topRiy">0.00</b></span></div></header><main>
@@ -529,7 +530,7 @@ function build(){const f=$('rf').value||'0000',to=$('rto').value||'9999',q=$('rq
  return[['الكود','الصنف','الوحدة','افتتاحية','وارد','صادر','مردود بيع','مردود شراء','الرصيد','متوسط التكلفة (حالي)','القيمة (حالياً)','تنبيه'],[...r,['','إجمالي قيمة المخزون','','','','','','','','',val,'']]]}
 const fmt=(v,h)=>typeof v!=='number'?esc(v??''):['وارد','صادر','افتتاحية','مردود بيع','مردود شراء','الرصيد'].includes(h)&&kind===9?String(v):money(v);
 function show(){if(!data)return;const[h,rows]=data;$('rw').innerHTML=`<p>${RN[kind]} | ${$('rf').value||'البداية'} إلى ${$('rto').value} | ر.س</p><div class="scroll"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>r.h?`<tr class="h"><td colspan="${h.length}">${esc(r.h)}</td></tr>`:`<tr>${r.map((v,i)=>`<td>${fmt(v,h[i])}</td>`).join('')}</tr>`).join('')}</table></div>`}
-function reportUI(k){kind=k;data=null;$('rw').innerHTML='';$('rh').textContent=RN[k];$('rab').hidden=k!==0;const m=chart(),v=$('ra').value;$('ra').innerHTML=opt(Object.keys(m).sort().map(c=>[c,c+' '+m[c].name]));$('ra').value=v||'1101';nav('report')}
+function reportUI(k){kind=k;data=null;$('rw').innerHTML='';$('rh').textContent=RN[k];$('rab').hidden=k!==0;$('rq').parentElement.hidden=k>=5&&k<=8;$('rs').textContent='عرض '+RN[k];$('rq').value='';const m=chart(),v=$('ra').value;$('ra').innerHTML=opt(Object.keys(m).sort().map(c=>[c,c+' '+m[c].name]));$('ra').value=v||'1101';nav('report')}
 $('rp').onchange=()=>{const p=$('rp').value,t=date();if(p==='c')return;$('rto').value=t;$('rf').value=p==='d'?t:p==='m'?t.slice(0,8)+'01':p==='y'?t.slice(0,4)+'-01-01':''};
 $('rf').onchange=$('rto').onchange=()=>$('rp').value='c';
 $('rs').onclick=()=>{data=build();show()};
@@ -540,6 +541,19 @@ const lm=q('liab');lm.lastElementChild.textContent='الالتزامات الم�
 const top=$('topCash').parentElement.parentElement,n0=nav;nav=function(id){n0(id);top.style.display=id==='banks-page'?'none':''};
 old.forEach(x=>{if(x.tagName!=='H2')x.hidden=true});
 const r=render;render=function(){numberJ();r();returns();tree();opening();bank();liab();if(data){data=build();show()}};render();
+})();
+</script>
+<script>
+/* ترتيب القائمة الجانبية */
+(()=>{
+const n=$('nav'),all=[...n.children];
+const page=p=>all.find(x=>x.dataset.page===p);
+const grp=t=>{const b=all.find(x=>x.tagName==='BUTTON'&&x.textContent.includes('▾')&&x.textContent.includes(t));return b?[b,b.nextElementSibling]:[]};
+const order=[page('dash'),page('opening'),...grp('المبيعات'),...grp('المشتريات'),...grp('المصروفات'),...grp('البنوك'),...grp('الالتزامات'),page('inventory'),page('assets'),page('tree'),...grp('التقارير'),page('org'),page('backup'),all.find(x=>x.textContent.includes('تسجيل الخروج'))].filter(Boolean);
+order.forEach(x=>n.append(x));
+for(const sub of n.querySelectorAll('.sub')){const parent=sub.previousElementSibling;
+ parent.setAttribute('aria-expanded','false');parent.addEventListener('click',()=>parent.setAttribute('aria-expanded',String(!sub.hidden)));
+ for(const b of sub.children)b.addEventListener('click',()=>{if(!b.dataset.page){n.querySelectorAll('button').forEach(x=>x.classList.remove('selected'));b.classList.add('selected')}sub.hidden=false})}
 })();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
