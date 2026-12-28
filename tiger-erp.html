@@ -37,7 +37,7 @@ function toggleMenu(force){let open=force===undefined?!$('sidebar').classList.co
 document.querySelector('.menu-toggle').id='navToggle';
 function nav(id){document.querySelectorAll('section').forEach(e=>e.classList.toggle('active',e.id===id));document.querySelectorAll('#nav button').forEach(e=>{let active=e.dataset.page===id;e.classList.toggle('selected',active);if(active)e.setAttribute('aria-current','page');else e.removeAttribute('aria-current')});toggleMenu(false);window.scrollTo(0,0);render()}
 menuItems.forEach(([id,n,ico])=>$('nav').insertAdjacentHTML('beforeend',`<button data-page="${id}" onclick="nav('${id}')"><span class="nav-icon">${ico}</span><span>${n}</span></button>`));document.addEventListener('keydown',e=>{if(e.key==='Escape')toggleMenu(false)});
-function table(rows){return '<table><tbody>'+rows.map((r,i)=>'<tr>'+r.map(v=>i===0?'<th>'+v+'</th>':'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}function balances(){let b={};db.j.forEach(j=>j.lines.forEach(([a,d,c])=>b[a]=(b[a]||0)+d-c));return b}function post(desc,lines,dt){let d=lines.reduce((a,l)=>a+l[1],0),c=lines.reduce((a,l)=>a+l[2],0);if(Math.abs(d-c)>.01)throw Error('القيد غير متوازن');db.j.push({dt,desc,lines})}function render(){let b=balances(),today=date();$('topDate').textContent=new Intl.DateTimeFormat('ar-SA',{dateStyle:'full',calendar:'gregory'}).format(new Date());['cash','raj','riy'].forEach((a,i)=>{$(['topCash','topRaj','topRiy'][i]).textContent=money(b[a])+' ر.س'});reports();calcOpening()}
+function table(rows){return '<table><tbody>'+rows.map((r,i)=>'<tr>'+r.map(v=>i===0?'<th>'+v+'</th>':'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}function balances(){let b={};db.j.forEach(j=>j.lines.forEach(([a,d,c])=>b[a]=(b[a]||0)+d-c));return b}function post(desc,lines,dt){let d=lines.reduce((a,l)=>a+l[1],0),c=lines.reduce((a,l)=>a+l[2],0);if(Math.abs(d-c)>.01)throw Error('القيد غير متوازن');db.j.push({dt,desc,lines})}function render(){let b=balances(),today=date();$('topDate').textContent=new Intl.DateTimeFormat('ar-SA-u-nu-latn',{dateStyle:'full',calendar:'gregory'}).format(new Date());['cash','raj','riy'].forEach((a,i)=>{$(['topCash','topRaj','topRiy'][i]).textContent=money(b[a])+' ر.س'});reports();calcOpening()}
 let oa=['cash','raj','riy','stock','customers','suppliers','cap'];$('of').innerHTML=oa.map(a=>`<label>${names[a]}<input type="number" step="0.01" id="o${a}" value="0"></label>`).join('');function findOpening(){return db.j.find(j=>j.desc==='القيد الافتتاحي')}function calcOpening(){}function fillOpening(){let e=findOpening();oa.forEach((a,i)=>{let l=e&&e.lines.find(x=>x[0]===a);$('o'+a).value=l?(i<4||a==='customers'?l[1]:l[2]):0})}function saveOpening(quiet){let v=oa.map(a=>+$('o'+a).value||0),lines=oa.map((a,i)=>[a,i<5?v[i]:0,i>=5?v[i]:0]),e=findOpening();if(e)e.lines=lines;else db.j.unshift({dt:date(),desc:'القيد الافتتاحي',lines});save();$('obal').textContent='✓ تم الحفظ';if(!quiet)alert('تم الحفظ')}$('of').onsubmit=()=>false;oa.forEach(a=>$('o'+a).onchange=()=>saveOpening(true));fillOpening();
 function form(id,p){$(id).innerHTML=`<label>التاريخ<input id="${p}dt" type="date" value="${date()}"></label><label>${p==='s'?'العميل':'المورد'}<input id="${p}name"></label><label>الصنف<input id="${p}item" ></label><datalist id="items"></datalist><label>الكمية<input type="number" min="0.001" step="any" id="${p}qty" value="1" oninput="calc('${p}')"></label><label>سعر الوحدة قبل الضريبة<input type="number" min="0" step="0.01" id="${p}price" inputmode="decimal" oninput="calc('${p}')"></label><label>طريقة الدفع<select id="${p}pay"><option value="cash">الخزينة</option><option value="raj">بنك الراجحي</option><option value="riy">بنك الرياض</option><option value="mada">مدى</option><option value="credit">آجل</option></select></label>`}form('sf','s');form('pf','p');function calc(p){let net=Math.round((+$(p+'qty').value||0)*(+$(p+'price').value||0)*100)/100,tax=Math.round(net*15)/100;$(p+'total').innerHTML=[['الإجمالي شامل الضريبة',net+tax],['ضريبة القيمة المضافة (15%)',tax],['الإجمالي قبل الضريبة',net]].map(([t,v])=>`<div><span>${t}</span><b>${money(v)} ر.س</b></div>`).join('')}calc('s');calc('p');
 function invoice(p){try{let dt=$(p+'dt').value,n=$(p+'name').value.trim(),item=$(p+'item').value.trim(),q=+$(p+'qty').value,price=+$(p+'price').value,pay=$(p+'pay').value;if(!dt||!n||!item||!(q>0)||!Number.isFinite(price)||price<0||$(p+'price').value==='')throw Error('أكمل جميع البيانات');let net=Math.round(q*price*100)/100,tax=Math.round(net*15)/100,total=net+tax,inv=db.items[item]||{q:0,c:0},lines=[],cost=0;if(p==='s'){if(q>inv.q)throw Error('الكمية غير متوفرة. أدخل رصيد الصنف الافتتاحي أولاً');cost=inv.q?Math.round(inv.c*q/inv.q*100)/100:0;inv.q-=q;inv.c-=cost;lines=[[pay==='credit'?'customers':pay,total,0],['sales',0,net],['vout',0,tax],['cost',cost,0],['stock',0,cost]];db.s.push({dt,n,item,q,net,tax,cost});if(pay==='credit')lines.push(['عميل: '+n,total,0],['customers',0,total]);}else{inv.q+=q;inv.c+=net;lines=[['stock',net,0],['vin',tax,0],[pay==='credit'?'suppliers':pay,0,total]];db.p.push({dt,n,item,q,net,tax});if(pay==='credit')lines.push(['suppliers',total,0],['مورد: '+n,0,total]);}db.items[item]=inv;post((p==='s'?'بيع: ':'شراء: ')+n+' - '+item,lines,dt);save();let b=balances();alert(`تم الحفظ. الخزينة ${money(b.cash)}، الراجحي ${money(b.raj)}، الرياض ${money(b.riy)}، المخزون ${money(b.stock)}، رصيد العميل ${money(b['عميل: '+n])}، رصيد المورد ${money(b['مورد: '+n])}`)}catch(e){alert(e.message)}}
@@ -530,17 +530,65 @@ function build(){const f=$('rf').value||'0000',to=$('rto').value||'9999',q=$('rq
  return[['الكود','الصنف','الوحدة','افتتاحية','وارد','صادر','مردود بيع','مردود شراء','الرصيد','متوسط التكلفة (حالي)','القيمة (حالياً)','تنبيه'],[...r,['','إجمالي قيمة المخزون','','','','','','','','',val,'']]]}
 const fmt=(v,h)=>typeof v!=='number'?esc(v??''):['وارد','صادر','افتتاحية','مردود بيع','مردود شراء','الرصيد'].includes(h)&&kind===9?String(v):money(v);
 function show(){if(!data)return;const[h,rows]=data;$('rw').innerHTML=`<p>${RN[kind]} | ${$('rf').value||'البداية'} إلى ${$('rto').value} | ر.س</p><div class="scroll"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>r.h?`<tr class="h"><td colspan="${h.length}">${esc(r.h)}</td></tr>`:`<tr>${r.map((v,i)=>`<td>${fmt(v,h[i])}</td>`).join('')}</tr>`).join('')}</table></div>`}
-function reportUI(k){kind=k;data=null;$('rw').innerHTML='';$('rh').textContent=RN[k];$('rab').hidden=k!==0;$('rq').parentElement.hidden=k>=5&&k<=8;$('rs').textContent='عرض '+RN[k];$('rq').value='';const m=chart(),v=$('ra').value;$('ra').innerHTML=opt(Object.keys(m).sort().map(c=>[c,c+' '+m[c].name]));$('ra').value=v||'1101';nav('report')}
+function reportUI(k){if(k===8){nav('vat');vat();return}kind=k;data=null;$('rw').innerHTML='';$('rh').textContent=RN[k];$('rab').hidden=k!==0;$('rq').parentElement.hidden=k>=5&&k<=8;$('rs').textContent='عرض '+RN[k];$('rq').value='';const m=chart(),v=$('ra').value;$('ra').innerHTML=opt(Object.keys(m).sort().map(c=>[c,c+' '+m[c].name]));$('ra').value=v||'1101';nav('report')}
 $('rp').onchange=()=>{const p=$('rp').value,t=date();if(p==='c')return;$('rto').value=t;$('rf').value=p==='d'?t:p==='m'?t.slice(0,8)+'01':p==='y'?t.slice(0,4)+'-01-01':''};
 $('rf').onchange=$('rto').onchange=()=>$('rp').value='c';
 $('rs').onclick=()=>{data=build();show()};
 $('rpr').onclick=$('rpdf').onclick=()=>data?printIt('<h3>أمدوم ERP</h3>'+$('rw').innerHTML):alert('اعرض التقرير أولاً');
 $('rx').onclick=()=>data?csv('report.csv',[[db.org?.name||'أمدوم ERP',RN[kind],$('rf').value,$('rto').value],data[0],...data[1].map(r=>r.h?[r.h]:r)]):alert('اعرض التقرير أولاً');
+/* ===== الإقرار الضريبي ===== */
+sec('vat','الإقرار الضريبي','<h3 id="vh"></h3>'+sel('الفترة الضريبية','vq',[['','مخصصة'],['1','الربع الأول'],['2','الربع الثاني'],['3','الربع الثالث'],['4','الربع الرابع']])+inp('السنة','vy','number',date().slice(0,4))+inp('من','vf','date',date().slice(0,4)+'-01-01')+inp('إلى','vt','date',date())+'<button type="button" id="vs">عرض التقرير</button> <button type="button" id="vp">طباعة التقرير</button> <button type="button" id="vpdf">تصدير PDF</button> <button type="button" id="vx">تصدير Excel</button><div id="vc" class="dbg"></div><div class="scroll" id="vw"></div><div id="vd"></div>');
+const VN=['','المبيعات الخاضعة للنسبة الأساسية','المبيعات للمواطنين (الخدمات الصحية الخاصة والتعليم الأهلي الخاص)','المبيعات المحلية الخاضعة للنسبة الصفرية','الصادرات','المبيعات المعفاة','إجمالي المبيعات','المشتريات الخاضعة للنسبة الأساسية','الاستيرادات الخاضعة للنسبة الأساسية (تدفع في الجمارك)','الاستيرادات الخاضعة للاحتساب العكسي','المشتريات الخاضعة للنسبة الصفرية','المشتريات المعفاة','إجمالي المشتريات','إجمالي ضريبة القيمة المضافة المستحقة للفترة الحالية','تصحيحات من الفترات السابقة','ضريبة القيمة المضافة التي تم ترحيلها من الفترات السابقة','صافي ضريبة القيمة المضافة المستحقة (أو المستردة)'];
+const period=()=>$('vf').value+'|'+$('vt').value, saved=()=>db.vatRet?.[period()]||{};
+let vr={},docs={};
+function vatDocs(){const f=$('vf').value,t=$('vt').value,inr=x=>x.dt>=f&&x.dt<=t,no=db.vatNo||{};
+ const d={1:[],7:[],x:[]},add=(i,no_,dt,n,net,tax,ret)=>d[i].push({no:no_,dt,n,net,tax,ret});
+ for(const x of L('s').filter(inr))add(1,x.no,x.dt,x.n,x.net,x.tax);
+ for(const x of L('sr').filter(inr))add(1,x.no,x.dt,x.n,-x.net,-x.tax,1);
+ for(const x of L('p').filter(inr))add(no[x.no]?'x':7,x.no,x.dt,x.n,x.net,x.tax);
+ for(const x of L('pr').filter(inr))add(no[x.inv]?'x':7,x.no,x.dt,x.n,-x.net,-x.tax,1);
+ for(const j of db.j.filter(j=>String(j.ref).startsWith('FA:')&&inr(j))){const v=k=>r2(j.lines.filter(l=>l[0]===k).reduce((a,l)=>a+l[1]+l[2],0)),out=v('vout'),inn=v('vin'),nm=j.desc;
+  if(inn)add(7,j.ref.slice(3),j.dt,nm,v('أصول ثابتة'),inn);if(out)add(1,j.ref.slice(3),j.dt,nm,r2(j.lines.filter(l=>['cash','raj','riy','mada'].includes(l[0])).reduce((a,l)=>a+l[1],0)-out),out)}
+ return d}
+function vatCalc(){docs=vatDocs();const S=saved(),R={},tot=(a,f)=>r2(a.reduce((t,x)=>t+x[f],0));
+ for(const i of[1,2,3,4,5,7,8,9,10,11]){const a=docs[i]||[],auto=i===1||i===7,man=+S.a?.[i]||0;
+  const amt=auto?tot(a.filter(x=>!x.ret),'net'):+S.m?.[i]||0, back=auto?tot(a.filter(x=>x.ret),'net'):0;
+  const tax=auto?r2(tot(a,'tax')+man*.15):[8,9].includes(i)?r2((amt+man)*.15):0;R[i]={amt,adj:r2(back+man),man,tax}}
+ const group=ids=>({amt:r2(ids.reduce((t,i)=>t+R[i].amt,0)),adj:r2(ids.reduce((t,i)=>t+R[i].adj,0)),tax:r2(ids.reduce((t,i)=>t+R[i].tax,0))});
+ R[6]=group([1,2,3,4,5]);R[12]=group([7,8,9,10,11]);
+ /* الاحتساب العكسي: ضريبته مستحقة وقابلة للخصم معاً */
+ R[13]={tax:r2(R[6].tax+R[9].tax-R[12].tax)};R[14]={tax:+S.c14||0};R[15]={tax:+S.c15||0};R[16]={tax:r2(R[13].tax+R[14].tax-R[15].tax)};return R}
+function vatTable(edit){const box=(t,i,v)=>edit?`<input type="number" step="0.01" data-t="${t}" data-i="${i}" value="${v||''}" placeholder="0.00" style="width:105px">`:money(v);
+ const link=(i,v,show)=>edit&&[1,6,7,12].includes(i)?`<button type="button" data-d="${i}">${money(show)}</button>`:money(show);
+ const th='style="border:1px solid #bbb;padding:7px;background:#104c32;color:#fff"',td='style="border:1px solid #bbb;padding:7px"',tt='style="border:1px solid #bbb;padding:7px;background:#e8e8e8;font-weight:bold"';
+ const head=t=>`<tr><td colspan="5" ${tt}>${t}</td></tr>`;
+ const row=i=>{const r=vr[i],total=[6,12,13,16].includes(i),c=total?tt:td,manual=[2,3,4,5,8,9,10,11].includes(i);
+  const amt=i>12?'':manual?box('m',i,r.amt):link(i,r.amt,r.amt);
+  const adj=i>12?'':total?money(r.adj):(r.adj-r.man?`<small>مرتجعات ${money(r.adj-r.man)}</small><br>`:'')+(edit?box('a',i,r.man):money(r.adj));
+  const tax=i===14?box('c14',i,r.tax):i===15?box('c15',i,r.tax):link(i,r.tax,r.tax);
+  return`<tr><td ${c}>${i}</td><td ${c}>${VN[i]}</td><td ${c}>${amt}</td><td ${c}>${adj}</td><td ${c}>${tax}</td></tr>`};
+ return`<table dir="rtl" style="width:100%;min-width:640px;border-collapse:collapse"><tr>${['رقم البند','البيان','المبلغ بالريال قبل الضريبة','التعديلات','مبلغ ضريبة القيمة المضافة'].map(x=>`<th ${th}>${x}</th>`).join('')}</tr>${head('المبيعات')}${[1,2,3,4,5,6].map(row).join('')}${head('المشتريات')}${[7,8,9,10,11,12].map(row).join('')}${head('صافي الضريبة')}${[13,14,15,16].map(row).join('')}</table>`}
+const vTitle=()=>`الإقرار الضريبي من ${$('vf').value} إلى ${$('vt').value}`;
+function vat(){vr=vatCalc();$('vh').textContent=vTitle();
+ $('vc').innerHTML=[['ضريبة المبيعات',vr[6].tax],['ضريبة المشتريات',vr[12].tax],['صافي الضريبة',vr[16].tax]].map(([n,v])=>`<div class="dbc"><small>${n}</small><b>${money(v)} ر.س</b></div>`).join('');
+ $('vw').innerHTML=vatTable(true);$('vd').innerHTML=''}
+function vatDetails(i){const list=i===6?docs[1]:i===12?[...docs[7],...docs.x]:[...docs[i],...(i===7?docs.x:[])];
+ $('vd').innerHTML=`<h3>تفاصيل البند ${i}: ${VN[i]}</h3>`+grid(['رقم الفاتورة','التاريخ','العميل / المورد','قبل الضريبة','الضريبة','القيد','الخصم'],list.map(x=>[esc(x.no),x.dt,esc(x.n),money(x.net),money(x.tax),esc(db.j.filter(j=>j.ref===x.no||j.ref==='FA:'+x.no).map(j=>j.jn+': '+j.desc).join('، ')||'—'),String(x.no).startsWith('P-')?`<button type="button" data-n="${esc(x.no)}">${db.vatNo?.[x.no]?'غير قابلة للخصم ✗':'قابلة للخصم ✓'}</button>`:'—']))+([6,12].includes(i)?'<p>البنود المدخلة يدوياً لا تظهر لها فواتير.</p>':'');$('vd').scrollIntoView()}
+$('vw').onclick=e=>{const b=e.target.closest('[data-d]');if(b)vatDetails(+b.dataset.d)};
+$('vd').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;db.vatNo=db.vatNo||{};db.vatNo[b.dataset.n]=!db.vatNo[b.dataset.n];save();vatDetails(7)};
+$('vw').onchange=e=>{const x=e.target,t=x.dataset.t;if(!t)return;const v=+x.value||0;db.vatRet=db.vatRet||{};const S=db.vatRet[period()]||(db.vatRet[period()]={});
+ if(t==='m'||t==='a')(S[t]||(S[t]={}))[x.dataset.i]=v;else S[t]=v;save()};
+$('vq').onchange=$('vy').onchange=()=>{const k=+$('vq').value,y=$('vy').value;if(!k)return;$('vf').value=y+'-'+['01-01','04-01','07-01','10-01'][k-1];$('vt').value=y+'-'+['03-31','06-30','09-30','12-31'][k-1];vat()};
+$('vf').onchange=$('vt').onchange=()=>{$('vq').value='';vat()};
+$('vs').onclick=vat;
+const vDoc=()=>`<h3>أمدوم ERP</h3><h3>${vTitle()}</h3><p>ضريبة المبيعات: ${money(vr[6].tax)} | ضريبة المشتريات: ${money(vr[12].tax)} | صافي الضريبة: ${money(vr[16].tax)} ر.س</p>`+vatTable(false);
+$('vp').onclick=$('vpdf').onclick=()=>{vat();printIt('<style>@media print{#printdoc *{-webkit-print-color-adjust:exact;print-color-adjust:exact}#printdoc table{min-width:0!important}}</style>'+vDoc())};
+$('vx').onclick=()=>{vat();download('vat-return.xls','\ufeff<html dir="rtl"><head><meta charset="utf-8"></head><body><h2>'+esc(db.org?.name||'')+'</h2>'+vDoc()+'</body></html>','application/vnd.ms-excel')};
 const rm=q('report');group('التقارير','📊',rm,RN.map((n,i)=>child('','📄',n,()=>reportUI(i))));rm.remove();reportUI(0);nav('dash');
 const lm=q('liab');lm.lastElementChild.textContent='الالتزامات المتداولة';group('الالتزامات','📄',lm,[lm]);q('equity').remove();
 const top=$('topCash').parentElement.parentElement,n0=nav;nav=function(id){n0(id);top.style.display=id==='banks-page'?'none':''};
 old.forEach(x=>{if(x.tagName!=='H2')x.hidden=true});
-const r=render;render=function(){numberJ();r();returns();tree();opening();bank();liab();if(data){data=build();show()}};render();
+const r=render;render=function(){numberJ();r();returns();tree();opening();bank();liab();if(data){data=build();show()}vat()};render();
 })();
 </script>
 <script>
@@ -554,6 +602,16 @@ order.forEach(x=>n.append(x));
 for(const sub of n.querySelectorAll('.sub')){const parent=sub.previousElementSibling;
  parent.setAttribute('aria-expanded','false');parent.addEventListener('click',()=>parent.setAttribute('aria-expanded',String(!sub.hidden)));
  for(const b of sub.children)b.addEventListener('click',()=>{if(!b.dataset.page){n.querySelectorAll('button').forEach(x=>x.classList.remove('selected'));b.classList.add('selected')}sub.hidden=false})}
+})();
+</script>
+<script>
+/* الأرقام بالإنجليزي في كل الخانات */
+(()=>{
+const en=v=>String(v).replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776).replace(/٫/g,'.').replace(/[٬،,]/g,'');
+const fix=root=>root.querySelectorAll('input[type=number]').forEach(x=>{const v=x.value;x.type='text';x.value=v;x.inputMode='decimal';x.dir='ltr';x.style.textAlign='right';x.dataset.num=1});
+fix(document);new MutationObserver(()=>fix(document)).observe(document.body,{childList:true,subtree:true});
+for(const t of['input','change'])document.addEventListener(t,e=>{const x=e.target;if(!x.dataset?.num)return;const v=en(x.value).replace(/[^0-9.\-]/g,'');if(v!==x.value)x.value=v},true);
+const ask=window.prompt.bind(window);window.prompt=(m,d)=>{const v=ask(m,d);return v===null?v:en(v)};
 })();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
