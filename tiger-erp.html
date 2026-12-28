@@ -308,21 +308,21 @@ for(const[k,sec,title,p,ctl]of[['c','sale','تحصيل من عميل','عميل:
  $(k+'pay').onclick=()=>{const n=$(k+'party').value.trim(),v=+$(k+'amt').value,bank=$(k+'bank').value,dt=$(k+'date').value;
   if(!n||!(v>0)||!dt)return alert('أدخل الاسم والمبلغ والتاريخ');
   post(n,k==='c'?[[bank,v,0],[p+n,0,v]]:[[p+n,v,0],[bank,0,v]],dt);$(k+'party').value=$(k+'amt').value='';save();alert('تم الحفظ')}}
-add('expenses',inp('البيان','xn')+sel('حساب المصروف','xa',{rent:X.rent,power:X.power,transport:X.transport,selling:X.selling,'اتصالات':'اتصالات وإنترنت','صيانة':'صيانة','رسوم حكومية':'رسوم حكومية','مصروفات إدارية':'مصروفات إدارية'})+inp('المبلغ','xm','number')+sel('الدفع من','xk',B)+inp('التاريخ','xt','date',date())+'<button type="button" id="xsave">حفظ المصروف</button><div id="xlist"></div>');
+add('expenses',inp('البيان','xn')+sel('حساب المصروف','xa',{rent:X.rent,power:X.power,transport:X.transport,selling:X.selling,'اتصالات':'اتصالات وإنترنت','صيانة':'صيانة','رسوم حكومية':'رسوم حكومية','مصروفات إدارية':'مصروفات إدارية'})+inp('المبلغ','xm','number')+sel('الدفع من','xk',{...B,due:'آجل (غير مدفوع)'})+inp('التاريخ','xt','date',date())+'<button type="button" id="xsave">حفظ المصروف</button><div id="xlist"></div>');
 /* المصروفات اليدوية فقط: قيود الرواتب والأصول تُدار من صفحاتها */
-const manual=j=>!/^(W|FA:)/.test(j.ref||'')&&j.lines.length===2&&X[j.lines[0][0]]&&B[j.lines[1][0]];
+const manual=j=>!/^(W|FA:)/.test(j.ref||'')&&j.lines.length===2&&X[j.lines[0][0]]&&(B[j.lines[1][0]]||j.lines[1][0].startsWith('التزام: '));
 let edit=null;
 const reset=()=>{edit=null;$('xn').value=$('xm').value='';$('xsave').textContent='حفظ المصروف'};
 $('xsave').onclick=()=>{const n=$('xn').value.trim(),v=+$('xm').value,a=$('xa').value,k=$('xk').value,dt=$('xt').value;
  if(!n||!(v>0)||!dt)return alert('أدخل البيان والمبلغ والتاريخ');
- const lines=[[a,v,0],[k,0,v]];
+ const lines=[[a,v,0],[k==='due'?'التزام: '+n:k,0,v]];
  if(edit){if(!db.j.includes(edit)){reset();return alert('تغيرت البيانات، اختر المصروف من جديد')}Object.assign(edit,{desc:n,dt,lines})}else post(n,lines,dt);
  reset();save()};
 let rows=[];
 function draw(){rows=db.j.filter(manual).reverse();$('xlist').innerHTML=`<p><b>الإجمالي: ${money(rows.reduce((t,j)=>t+j.lines[0][1],0))} ر.س</b></p>`+(rows.length?`<div class="scroll">${table([['التاريخ','البيان','الحساب','المبلغ','إجراءات'],...rows.map((j,i)=>[j.dt,esc(j.desc),X[j.lines[0][0]],money(j.lines[0][1]),`<button type="button" data-i="${i}" data-a="e">تعديل</button> <button type="button" data-i="${i}" data-a="d">حذف</button>`])])}</div>`:'<p>لا توجد مصروفات</p>')}
 $('xlist').onclick=e=>{const b=e.target.closest('button');if(!b)return;const j=rows[b.dataset.i];
  if(b.dataset.a==='e'){edit=j;const a=j.lines[0][0];if(a==='salary'&&!$('xa').querySelector('[value=salary]'))$('xa').add(new Option(X.salary,'salary'));
-  $('xn').value=j.desc;$('xa').value=a;$('xm').value=j.lines[0][1];$('xk').value=j.lines[1][0];$('xt').value=j.dt;$('xsave').textContent='حفظ التعديل';return window.scrollTo(0,0)}
+  $('xn').value=j.desc;$('xa').value=a;$('xm').value=j.lines[0][1];$('xk').value=B[j.lines[1][0]]?j.lines[1][0]:'due';$('xt').value=j.dt;$('xsave').textContent='حفظ التعديل';return window.scrollTo(0,0)}
  if(confirm('حذف المصروف '+j.desc+' بمبلغ '+money(j.lines[0][1])+'؟')){db.j.splice(db.j.indexOf(j),1);reset();save()}};
 /* القائمة الفرعية */
 const q=id=>document.querySelector(`#nav [data-page="${id}"]`),first=q('expenses');
@@ -412,27 +412,63 @@ $('jsv').onclick=()=>{const d=$('jd').value,c=$('jc').value,v=+$('jv').value,n=$
  if(!(v>0)||!n||!dt||d===c)return alert('أكمل البيانات واختر حسابين مختلفين');post(n,[[d,v,0],[c,0,v]],dt);$('jv').value=$('jn').value='';save()};
 /* ===== البنوك ===== */
 const BK={raj:'بنك الراجحي',riy:'بنك الرياض',mada:'حساب وسيط مدى'};
+const num=v=>v<0?`<b style="color:#c0392b">${money(v)}</b>`:money(v);
+const csv=(n,rows)=>download(n,'\ufeff'+rows.map(r=>r.map(x=>'"'+String(x).replace(/^[=+@]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\n'),'text/csv');
+const printIt=h=>{$('printdoc').innerHTML=$('orghead').innerHTML+h;document.body.classList.add('pdoc');print()};
 [...$('banks-page').children].forEach(x=>x.hidden=true);
-$('banks-page').insertAdjacentHTML('beforeend','<h2>البنوك</h2>'+sel('الحساب','zb_ba',Object.entries(BK))+'<div class="box" id="zb_bbal"></div><h3>تسجيل عملية</h3>'+sel('العملية','zb_bt',[['in','إيداع'],['out','سحب / تحويل / تسوية']])+sel('الحساب المقابل','zb_bc')+inp('المبلغ','zb_bv','number')+inp('البيان','zb_bn')+inp('التاريخ','zb_bd','date',date())+'<button type="button" id="zb_bs">حفظ العملية</button><h3>كشف الحساب</h3>'+inp('من','zb_bf','date')+inp('إلى','zb_bto','date')+'<button type="button" id="zb_bx">تصدير Excel (CSV)</button> <button type="button" id="zb_bp">طباعة / PDF</button><div id="zb_bst"></div>');
-let st=[];
-function bank(){const a=$('zb_ba').value,f=$('zb_bf').value,to=$('zb_bto').value||'9999';let run=0,open_=0,din=0,dout=0;st=[];
- for(const j of[...db.j].sort((x,y)=>String(x.dt).localeCompare(y.dt)))for(const l of j.lines)if(l[0]===a){run=r2(run+l[1]-l[2]);if(j.dt<f)open_=run;else if(j.dt<=to){din+=l[1];dout+=l[2];st.push([j.dt,j.desc,l[1],l[2],run])}}
- $('zb_bbal').innerHTML=`الرصيد الحالي: <b>${money(balances()[a]||0)} ر.س</b><br>الإيداعات ${money(din)} | السحوبات ${money(dout)} | رصيد أول المدة ${money(open_)}`;
- $('zb_bst').innerHTML=grid(['التاريخ','البيان','إيداع','سحب','الرصيد'],st.map(r=>[r[0],esc(r[1]),money(r[2]),money(r[3]),money(r[4])]));
- const v=$('zb_bc').value;$('zb_bc').innerHTML=opt(leaves().filter(x=>x[0]!==a));if(v&&v!==a)$('zb_bc').value=v}
-$('zb_ba').onchange=$('zb_bf').onchange=$('zb_bto').onchange=bank;
+$('banks-page').insertAdjacentHTML('beforeend','<h2>كشف حساب البنك</h2>'+sel('البنك أو الحساب','zb_ba',[['','— اختر —'],...Object.entries(BK)])+inp('من تاريخ','zb_bf','date')+inp('إلى تاريخ','zb_bto','date')+'<button type="button" id="zb_show">عرض كشف الحساب</button> <button type="button" id="zb_bp">طباعة</button> <button type="button" id="zb_pdf">تصدير PDF</button> <button type="button" id="zb_bx">تصدير Excel</button><div id="zb_bst"></div><details><summary>تسجيل إيداع / سحب / تحويل / تسوية مدى</summary>'+sel('العملية','zb_bt',[['in','مدين (داخل للحساب المختار)'],['out','دائن (خارج من الحساب المختار)']])+sel('الحساب المقابل','zb_bc')+inp('المبلغ','zb_bv','number')+inp('البيان','zb_bn')+inp('التاريخ','zb_bd','date',date())+'<button type="button" id="zb_bs">حفظ العملية</button></details>');
+let shown=null;
+function statement(){if(!shown)return null;const{a,f,to}=shown;let run=0,op=0,dr=0,cr=0;const rows=[];
+ for(const j of[...db.j].sort((x,y)=>String(x.dt).localeCompare(y.dt)))for(const l of j.lines)if(l[0]===a){run=r2(run+l[1]-l[2]);if(j.dt<f)op=run;else if(j.dt<=to){dr=r2(dr+l[1]);cr=r2(cr+l[2]);rows.push([rows.length+1,j.dt,j.jn,j.desc,l[1],l[2],run])}}
+ return{a,f,to,op,dr,cr,end:r2(op+dr-cr),rows}}
+const H=['م','التاريخ','رقم القيد','البيان','مدين','دائن','الرصيد'];
+function bank(){const c=$('zb_bc').value;$('zb_bc').innerHTML=opt(leaves().filter(x=>x[0]!==$('zb_ba').value));if(c)$('zb_bc').value=c;
+ const t=statement();$('zb_bst').innerHTML=t?`<h3>${BK[t.a]} — من ${t.f} إلى ${t.to}</h3><div class="dbg">${[['الرصيد الافتتاحي',t.op],['إجمالي المدين',t.dr],['إجمالي الدائن',t.cr],['الرصيد الختامي',t.end]].map(([n,v])=>`<div class="dbc"><small>${n}</small><b>${num(v)} ر.س</b></div>`).join('')}</div>`+grid(H,t.rows.map(r=>[r[0],r[1],r[2],esc(r[3]),money(r[4]),money(r[5]),num(r[6])])):''}
+$('zb_ba').onchange=$('zb_bf').onchange=$('zb_bto').onchange=()=>{shown=null;bank()};
+$('zb_show').onclick=()=>{const a=$('zb_ba').value,f=$('zb_bf').value,to=$('zb_bto').value;if(!a||!f||!to||f>to)return alert('اختر الحساب والفترة بشكل صحيح');shown={a,f,to};bank()};
+$('zb_bp').onclick=$('zb_pdf').onclick=()=>shown?printIt($('zb_bst').innerHTML):alert('اعرض الكشف أولاً');
+$('zb_bx').onclick=()=>{const t=statement();if(!t)return alert('اعرض الكشف أولاً');csv('statement-'+t.a+'.csv',[[BK[t.a],'من '+t.f,'إلى '+t.to,'ر.س'],['الرصيد الافتتاحي',t.op],H,...t.rows,['إجمالي المدين',t.dr],['إجمالي الدائن',t.cr],['الرصيد الختامي',t.end]])};
 $('zb_bs').onclick=()=>{const a=$('zb_ba').value,c=$('zb_bc').value,v=+$('zb_bv').value,dt=$('zb_bd').value,i=$('zb_bt').value==='in';
- if(!(v>0)||!dt||!c)return alert('أكمل البيانات');post($('zb_bn').value.trim()||(i?'إيداع':'سحب/تحويل'),i?[[a,v,0],[c,0,v]]:[[c,v,0],[a,0,v]],dt);$('zb_bv').value=$('zb_bn').value='';save()};
-$('zb_bx').onclick=()=>download('statement-'+$('zb_ba').value+'.csv','\ufeff'+[['التاريخ','البيان','إيداع','سحب','الرصيد'],...st].map(r=>r.map(x=>'"'+String(x).replace(/^[=+@]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\n'),'text/csv');
-$('zb_bp').onclick=()=>{$('printdoc').innerHTML=$('orghead').innerHTML+'<h3>كشف حساب '+BK[$('zb_ba').value]+'</h3>'+$('zb_bst').innerHTML;document.body.classList.add('pdoc');print()};
+ if(!a||!c||!(v>0)||!dt)return alert('اختر الحساب وأكمل البيانات');post($('zb_bn').value.trim()||'عملية بنكية',i?[[a,v,0],[c,0,v]]:[[c,v,0],[a,0,v]],dt);$('zb_bv').value=$('zb_bn').value='';save()};
+/* ===== الالتزامات المتداولة ===== */
+const PB={cash:'الخزينة',...BK};
+const form=[...$('liab').children];
+$('liab').insertAdjacentHTML('afterbegin','<h2>الالتزامات المتداولة</h2><div id="lc" class="dbg"></div>'+inp('بحث','lq')+sel('النوع','lf',[['','الكل'],['2101','الموردون'],['2102','ضريبة القيمة المضافة'],['2103','الرواتب'],['2104','المصروفات']])+sel('الحالة','lst',[['open','غير المسددة'],['','الكل'],['مستحق','مستحق'],['مسدد جزئياً','مسدد جزئياً'],['متأخر','متأخر'],['مسدد','مسدد']])+sel('السداد من','lpb',Object.entries(PB))+'<button type="button" id="lx">Excel</button> <button type="button" id="lp">طباعة / PDF</button><div id="lt"></div>');
+const more=document.createElement('details');more.innerHTML='<summary>تسجيل التزام يدوي</summary>';$('liab').append(more);form.forEach(x=>x.tagName==='H2'?x.hidden=true:more.append(x));
+const TY={2101:'موردون',2102:'ضريبة القيمة المضافة',2103:'رواتب مستحقة',2104:'مصروفات مستحقة'};
+function debts(){const acc={};db.j.forEach(j=>{const n={};j.lines.forEach(l=>{const a=String(l[0]);if(a==='suppliers'||/^(مورد|التزام): /.test(a))n[a]=(n[a]||0)+l[2]-l[1]});for(const a in n)if(Math.abs(n[a])>.001)(acc[a]=acc[a]||{c:[],d:[]})[n[a]>0?'c':'d'].push({j,v:r2(Math.abs(n[a]))})});
+ const out=[];for(const[a,{c,d}]of Object.entries(acc)){const rows=c.sort((x,y)=>String(x.j.dt).localeCompare(y.j.dt)).map(({j,v})=>({a,j,dt:j.dt,total:v,paid:0,key:a+'|'+j.jn,code:a==='suppliers'||a.startsWith('مورد')?2101:a==='التزام: رواتب مستحقة'?2103:2104,party:a==='suppliers'?'رصيد موردين افتتاحي':a==='التزام: رواتب مستحقة'?j.desc:a.slice(a.indexOf(':')+2)}));
+  let free=0;const pay=(r,v)=>{const x=Math.min(v,r2(r.total-r.paid));r.paid=r2(r.paid+x);return r2(v-x)};
+  for(const p of d){const r=rows.find(r=>r.key===p.j.target);free=r2(free+(r?pay(r,p.v):p.v))}for(const r of rows)free=pay(r,free);out.push(...rows)}
+ const b=balances(),due=r2(-(b.vout||0)-(b.vin||0)),vp=r2(db.j.filter(j=>j.ref==='VAT').reduce((t,j)=>t+j.lines[0][1],0));
+ if(due>0||vp>0)out.push({a:'vout',dt:date(),total:r2(Math.max(due,0)+vp),paid:vp,key:'vat',code:2102,party:'هيئة الزكاة والضريبة والجمارك'});
+ for(const r of out){r.left=r2(r.total-r.paid);r.due=db.due?.[r.key]||'';r.st=r.left<=0?'مسدد':r.due&&r.due<date()?'متأخر':r.paid>0?'مسدد جزئياً':'مستحق'}return out}
+let view=[];
+const LH=['الكود','الحساب','النوع','الجهة','التسجيل','الاستحقاق','الإجمالي','المسدد','المتبقي','الحالة'];
+const cells=r=>[r.code,TY[r.code],r.code===2101?'آجل توريد':r.code===2102?'ضريبي':'مستحقات',r.party,r.dt,r.due||'—',money(r.total),money(r.paid),money(r.left),r.st];
+function liab(){const all=debts(),sum=(f,c)=>all.filter(r=>!c||r.code===c).reduce((t,r)=>t+r[f],0),q=$('lq').value.trim(),f=$('lf').value,st=$('lst').value;
+ $('lc').innerHTML=[['إجمالي الالتزامات المتداولة',sum('left')],['الموردون',sum('left',2101)],['ضريبة مستحقة',sum('left',2102)],['رواتب مستحقة',sum('left',2103)],['مصروفات مستحقة',sum('left',2104)],['إجمالي المسدد',sum('paid')],['المتبقي للسداد',sum('left')]].map(([n,v])=>`<div class="dbc"><small>${n}</small><b>${money(v)} ر.س</b></div>`).join('');
+ view=all.filter(r=>(!f||r.code==f)&&(st==='open'?r.left>0:!st||r.st===st)&&(!q||(r.party+TY[r.code]+r.code).includes(q)));
+ $('lt').innerHTML=grid([...LH,'إجراءات'],view.map((r,i)=>[...cells(r).map(x=>esc(x)),btn('v',i,'التفاصيل')+(r.left>0?' '+btn('p',i,'سداد'):'')]))}
+$('lq').oninput=$('lf').onchange=$('lst').onchange=liab;
+$('lt').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=view[b.dataset.i];
+ if(b.dataset.a==='v'){const d=prompt(LH.map((h,i)=>h+': '+cells(r)[i]).join('\n')+'\nالبيان: '+(r.j?.desc||'صافي الضريبة')+'\n\nتاريخ الاستحقاق (سنة-شهر-يوم):',r.due);if(d===null||d===r.due)return;if(d&&!/^\d{4}-\d\d-\d\d$/.test(d))return alert('اكتب التاريخ هكذا: 2027-01-31');db.due=db.due||{};db.due[r.key]=d;return save()}
+ const bk=$('lpb').value,v=+prompt('مبلغ السداد من '+PB[bk],r.left);if(!(v>0))return;if(v>r.left+.001)return alert('المبلغ أكبر من المتبقي');
+ post('سداد '+TY[r.code]+': '+r.party,[[r.a,v,0],[bk,0,v]],date());const j=db.j.at(-1);j.target=r.key;
+ if(r.a==='vout')j.ref='VAT';const w=r.j?.ref;if(w&&w[0]==='W'){j.ref=w;const x=(db.payroll||[]).find(y=>'W'+y.id===w);if(x&&v>=r.left){x.paid=true;x.pdate=date();x.bank=bk}}save()};
+$('lx').onclick=()=>csv('liabilities.csv',[LH,...view.map(cells)]);
+$('lp').onclick=()=>printIt('<h3>الالتزامات المتداولة (ر.س)</h3>'+table([LH,...view.map(r=>cells(r).map(x=>esc(x)))]));
+const numberJ=()=>db.j.forEach(j=>{if(!j.jn)j.jn=db.jSeq=(db.jSeq||0)+1});
 /* ===== القوائم الفرعية ===== */
 const q=id=>document.querySelector(`#nav [data-page="${id}"]`);
 function group(label,icon,at,children){const p=document.createElement('button'),u=document.createElement('div');p.type='button';u.className='sub';u.hidden=true;p.innerHTML=`<span class="nav-icon">${icon}</span><span>${label} ▾</span>`;p.onclick=e=>{e.stopPropagation();u.hidden=!u.hidden};at.before(p,u);u.append(...children);return u}
 const child=(page,icon,text,fn)=>{const b=document.createElement('button');b.type='button';if(page)b.dataset.page=page;b.innerHTML=`<span class="nav-icon">${icon}</span><span>${text}</span>`;b.onclick=fn||(()=>nav(page));return b};
 for(const[k,label,icon,page]of[['s','المبيعات','🛒','sale'],['p','المشتريات','▥','purchase']]){const main=q(page);main.lastElementChild.textContent='فواتير '+label;group(label,icon,main,[main,child(RT[k][0],'↩',RT[k][1])])}
-const bm=q('banks-page');group('البنوك','🏦',bm,Object.entries(BK).map(([k,n])=>child('',k==='mada'?'💳':'🏦',k==='mada'?'مدى':n,()=>{$('zb_ba').value=k;nav('banks-page');bank()})));bm.remove();
+const bm=q('banks-page');group('البنوك','🏦',bm,Object.entries(BK).map(([k,n])=>child('',k==='mada'?'💳':'🏦',n,()=>{$('zb_ba').value=k;shown=null;nav('banks-page');bank()})));bm.remove();
+const lm=q('liab');lm.lastElementChild.textContent='الالتزامات المتداولة';group('الالتزامات','📄',lm,[lm]);q('equity').remove();
+const top=$('topCash').parentElement.parentElement,n0=nav;nav=function(id){n0(id);top.style.display=id==='banks-page'?'none':''};
 old.forEach(x=>{if(x.tagName!=='H2')x.hidden=true});
-const r=render;render=function(){r();returns();tree();bank()};render();
+const r=render;render=function(){numberJ();r();returns();tree();bank();liab()};render();
 })();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
