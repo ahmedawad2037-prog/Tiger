@@ -1747,40 +1747,21 @@ function addSub(k){
     db.coa[code]={name:n,up:p.c};
   },'تمت إضافة الحساب الفرعي'));
 }
-// ===== تقارير إضافية =====
-const moveRep=(f,t,pick)=>{const L=sorted(mv(f,t)).filter(x=>pick(x.A)&&(x.o||x.d||x.c));
-  return tbl(['الكود','الحساب','رصيد أول الفترة','مدين','دائن','رصيد آخر الفترة'],[...L.map(x=>[x.A.code,esc(x.A.name),side(x.o),money(x.d),money(x.c),side(endBal(x))]),{f:['','الإجمالي',side(sum(L,x=>x.o)),money(sum(L,x=>x.d)),money(sum(L,x=>x.c)),side(sum(L,endBal))]}])};
-const lineRep=(f,t,pick,sign)=>{const R=[];let s=0;inRange(db.j,f,t).filter(j=>!isOpening(j)).forEach(j=>j.lines.forEach(([a,d,c])=>{const A=getAcc(a);if(!pick(A))return;const v=r2(sign*((+d||0)-(+c||0)));s=r2(s+v);R.push([j.dt,j.jn,esc(A.name),esc(j.desc),money(v)])}));
-  return tbl(['التاريخ','رقم القيد','الحساب','البيان','المبلغ'],[...R,{f:['','','','الإجمالي',money(s)]}])};
-Object.assign(RP,{
-  exp:(f,t)=>lineRep(f,t,A=>A.type===6,1),
-  rev:(f,t)=>lineRep(f,t,A=>A.type===4,-1),
-  cash:(f,t)=>moveRep(f,t,A=>A.bank),
-  ar:(f,t)=>moveRep(f,t,A=>/^110[368]/.test(A.code)),
-  fa:(f,t)=>moveRep(f,t,A=>A.code.startsWith('12')),
-  pay:(f,t)=>lineRep(f,t,A=>A.key==='salary',1)
-});
-REPORT_LIST.push(['exp','تقرير المصروفات'],['rev','تقرير الإيرادات'],['cash','تقرير البنك والخزينة'],['ar','تقرير العهد والذمم المدينة'],['fa','تقرير الأصول الثابتة'],['pay','تقرير الموظفين والرواتب']);
+REPORT_LIST.splice(REPORT_LIST.findIndex(x=>x[0]==='ap_age'),1);
 MENU.find(m=>m.t==='التقارير').kids=REPORT_LIST.map(([k,n])=>({t:n,p:'report',m:k}));
 buildMenu();
 // ===== شريط الفترة =====
-function quick(p){
-  const n=today(),y=n.slice(0,4),d=new Date(n+'T00:00:00Z'),iso=x=>x.toISOString().slice(0,10);
-  if(p==='d')return[n,n];
-  if(p==='w'){d.setUTCDate(d.getUTCDate()-d.getUTCDay());const a=iso(d);d.setUTCDate(d.getUTCDate()+6);return[a,iso(d)]}
-  if(p==='m')return[n.slice(0,8)+'01',iso(new Date(Date.UTC(+y,+n.slice(5,7),0)))];
-  return[y+'-01-01',y+'-12-31'];
-}
+const thisYear=()=>{const y=today().slice(0,4);return[y+'-01-01',y+'-12-31']};
 const dmy=s=>s.split('-').reverse().join('/');
 renderReport=function(){
-  if(!rep.from)[rep.from,rep.to]=quick('y');
+  if(!rep.from)[rep.from,rep.to]=thisYear();
   rep.p='c';renderReport0();
   const bar=$('report').querySelector('.rep-bar'),f=rep.from,t=rep.to,k=activeMode,snap=k==='bs'||k==='ap_age';
   bar.querySelector('#rp-p').closest('label').remove();
   const box=bar.querySelector('#rp-c');box.hidden=false;
   $('rp-f').value=f;$('rp-t').value=t;$('rp-f').lang=$('rp-t').lang='ar';
   const go=$('rp-go');go.textContent='عرض التقرير';go.className='';
-  go.insertAdjacentHTML('afterend',[['d','اليوم'],['w','هذا الأسبوع'],['m','هذا الشهر'],['y','هذا العام'],['','مسح الفلتر']].map(([p,n])=>`<button class="sec sm" onclick="setPeriod('${p}')">${n}</button>`).join(''));
+  go.insertAdjacentHTML('afterend',`<button class="sec sm" onclick="setPeriod()">مسح الفلتر</button>`);
   const h=$('rep-body').querySelector('.rep-period');
   h.innerHTML=snap?`كما في <bdi>${dmy(t)}</bdi>`:`الفترة من <bdi>${dmy(f)}</bdi> إلى <bdi>${dmy(t)}</bdi>`;
   if(!db.j.some(j=>(j.dt||'')<=t&&(snap||(j.dt||'')>=f)))h.insertAdjacentHTML('afterend','<div class="alert-box">لا توجد بيانات خلال الفترة المحددة</div>');
@@ -1792,9 +1773,9 @@ repSearch=function(){
   rep.from=f;rep.to=t;if($('rp-acc'))rep.acc[activeMode]=$('rp-acc').value;if($('rp-d'))rep.detail=$('rp-d').checked;
   renderReport();
 };
-function setPeriod(p){[rep.from,rep.to]=quick(p||'y');$('rp-f').value=rep.from;$('rp-t').value=rep.to;repSearch()}
+function setPeriod(){[rep.from,rep.to]=thisYear();$('rp-f').value=rep.from;$('rp-t').value=rep.to;repSearch()}
 PAGES.coa=renderCOA;PAGES.report=renderReport;
-document.head.insertAdjacentHTML('beforeend','<style>.coa-acts{display:inline-flex;gap:5px;white-space:nowrap}button.coa-b{padding:5px 7px;margin:0;background:#fff;border:1px solid;line-height:0;min-width:0}.coa-b.e{color:#0b57d0}.coa-b.d{color:#c5221f}.coa-b.a{color:#0a7a42}.rep-bar{flex-wrap:wrap;gap:6px}#rp-c{display:inline-flex;gap:6px}#rp-c input{color:#111;min-width:0;width:140px}@media(max-width:600px){#rp-c input{width:120px}}</style>');
+document.head.insertAdjacentHTML('beforeend','<style>.coa-acts{display:inline-flex;gap:5px;white-space:nowrap}button.coa-b{padding:5px 7px;margin:0;background:#fff;border:1px solid;line-height:0;min-width:0}.coa-b.e{color:#0b57d0}.coa-b.d{color:#c5221f}.coa-b.a{color:#0a7a42}.rep-bar{flex-wrap:wrap;gap:6px}#rp-c{display:inline-flex;gap:6px}#rp-c input{color:#111;min-width:0;width:100%;font-size:14px;padding-inline:6px}#rp-c{width:100%;max-width:420px}#rp-c label{flex:1;min-width:0;display:flex;align-items:center;gap:4px}</style>');
 nav('dash');
 </script>
 </body>
