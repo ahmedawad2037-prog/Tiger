@@ -690,7 +690,7 @@ function docHTML(title,html){
   const o=db.org||{};
   return `<div class="ph"><img src="${esc(o.logo||$('side-logo').src)}"><div><div class="ph-n">${esc(o.name||'أمدوم ERP – AMDOOM ERP')}</div>${o.vat?'<div>الرقم الضريبي: '+esc(o.vat)+'</div>':''}${o.addr?'<div>'+esc(o.addr)+'</div>':''}</div><div class="ph-d">تاريخ الطباعة<br><b>${today()}</b></div></div><h3 class="doc-t">${esc(title)}</h3>${cleanHTML(html).innerHTML}`;
 }
-const isWide=html=>{const d=document.createElement('div');d.innerHTML=html;return [...d.querySelectorAll('thead tr')].some(r=>r.querySelectorAll('th:not(.no-print)').length>7)};
+const isWide=html=>{const d=document.createElement('div');d.innerHTML=html;return !!d.querySelector('.land')||[...d.querySelectorAll('thead tr')].some(r=>r.querySelectorAll('th:not(.no-print)').length>7)};
 function output(how,title,html){if(how==='print')printDoc(title,html);else if(how==='pdf')exportPDF(title,html);else exportXLSX(title,html)}
 function printDoc(title,html){
   $('printdoc').innerHTML=docHTML(title,html);
@@ -1776,6 +1776,73 @@ repSearch=function(){
 function setPeriod(){[rep.from,rep.to]=thisYear();$('rp-f').value=rep.from;$('rp-t').value=rep.to;repSearch()}
 PAGES.coa=renderCOA;PAGES.report=renderReport;
 document.head.insertAdjacentHTML('beforeend','<style>.coa-acts{display:inline-flex;gap:5px;white-space:nowrap}button.coa-b{padding:5px 7px;margin:0;background:#fff;border:1px solid;line-height:0;min-width:0}.coa-b.e{color:#0b57d0}.coa-b.d{color:#c5221f}.coa-b.a{color:#0a7a42}.rep-bar{flex-wrap:wrap;gap:6px}#rp-c{display:inline-flex;gap:6px}#rp-c input{color:#111;min-width:0;width:100%;font-size:14px;padding-inline:6px}#rp-c{width:100%;max-width:420px}#rp-c label{flex:1;min-width:0;display:flex;align-items:center;gap:4px}</style>');
+// ===== صفحة ضريبة القيمة المضافة =====
+const VC={s:[['std','المبيعات الخاضعة للنسبة الأساسية 15%'],['gov','المبيعات للمواطنين التي تتحمل الدولة ضريبتها'],['zero','المبيعات المحلية الخاضعة للنسبة الصفرية'],['exp','الصادرات'],['ex','المبيعات المعفاة']],
+  p:[['std','المشتريات الخاضعة للنسبة الأساسية 15%'],['cus','الاستيرادات المدفوعة ضريبتها في الجمارك'],['rcm','الاستيرادات الخاضعة للاحتساب العكسي'],['zero','المشتريات الخاضعة للنسبة الصفرية'],['ex','المشتريات المعفاة']]};
+const vp={f:'',t:''};
+function vatOps(f,t){
+  const docs={},nos={},out=[];
+  ['sale','purchase','sret','pret'].forEach(k=>db[DOC[k].store].forEach(x=>{if(x.jid)docs[x.jid]=[k,x];if(x.no)nos[x.no]=[k,x]}));
+  inRange(db.j,f,t).filter(j=>!isOpening(j)).forEach(j=>{
+    const L=j.lines.map(([a,d,c])=>({A:getAcc(a),v:r2((+d||0)-(+c||0))})),isV=l=>l.A.key==='vin'||l.A.key==='vout';
+    if(L.some(isV)&&L.every(l=>isV(l)||l.A.bank))return; // سداد أو تسوية الضريبة نفسها
+    const [kind,x]=docs[j.id]||nos[j.ref]||[];
+    const vo=r2(-sum(L.filter(l=>l.A.key==='vout'),l=>l.v)),vi=sum(L.filter(l=>l.A.key==='vin'),l=>l.v);
+    const add=(side,base,tax)=>{
+      const id=j.id+':'+side,cat=db.vatCat?.[id]||(tax?'std':'zero');
+      if(cat==='rcm'&&!tax)tax=r2(base*.15);
+      if(base||tax)out.push({id,side,cat,base,tax,j,kind,x,name:x?.n||'—',type:kind?DOC[kind].t:j.k==='expense'?'مصروف':'قيد محاسبي'});
+    };
+    if(kind==='sale'||kind==='sret')add('s',r2((kind==='sale'?1:-1)*(+x.net||0)),vo);
+    else if(kind==='purchase'||kind==='pret')add('p',r2((kind==='purchase'?1:-1)*(+x.net||0)),vi);
+    else{
+      const rev=r2(-sum(L.filter(l=>l.A.type===4&&!['other_inc','fa_pl'].includes(l.A.key)),l=>l.v));
+      if(vo||rev)add('s',rev||r2(vo/.15),vo);
+      if(vi)add('p',sum(L.filter(l=>l.A.type===6||l.A.type===5||l.A.key==='stock'||l.A.code.startsWith('12')),l=>l.v)||r2(vi/.15),vi);
+    }
+  });
+  return out;
+}
+function vatData(){
+  const O=vatOps(vp.f,vp.t),pick=(s,c)=>O.filter(o=>o.side===s&&(!c||o.cat===c));
+  const out=sum(pick('s'),o=>o.tax),inp=sum(pick('p'),o=>o.tax),rcm=sum(pick('p','rcm'),o=>o.tax);
+  return{O,pick,out,inp,rcm,net:r2(out+rcm-inp)};
+}
+const dmyV=s=>s.split('-').reverse().join('/');
+function vatTable(){
+  const D=vatData();
+  const cell=(v,k)=>`<td class="n"><span class="vl" data-k="${k}">${money(v)}</span></td>`;
+  const row=(n,list,k,cl='')=>{const b=sum(list,o=>o.base),x=sum(list,o=>o.tax);return `<tr class="${cl}"><td>${n}</td>${cell(r2(b+x),k)}${cell(b,k)}${cell(x,k)}</tr>`};
+  const sec=(s,title,total)=>`<tr class="vg"><td colspan="4">${title}</td></tr>${VC[s].map(([c,n])=>row(n,D.pick(s,c),s+'|'+c)).join('')}${row(total,D.pick(s),s+'|','vg')}`;
+  return `<div class="scroll"><table class="vat-t land"><thead><tr><th>البيان</th><th>المبلغ شامل الضريبة</th><th>المبلغ قبل الضريبة</th><th>المستحق (ضريبة القيمة المضافة)</th></tr></thead><tbody>
+    ${sec('s','ضريبة القيمة المضافة على المبيعات','إجمالي المبيعات')}${sec('p','ضريبة القيمة المضافة على المشتريات','إجمالي المشتريات')}
+    ${D.rcm?`<tr><td>ضريبة مخرجات الاحتساب العكسي (تضاف)</td><td></td><td></td><td class="n">${money(D.rcm)}</td></tr>`:''}
+    <tr class="vg vnet"><td colspan="3">${D.net<0?'رصيد ضريبة قابل للاسترداد أو الترحيل':'صافي الضريبة المستحقة للفترة الحالية'}</td><td class="n">${money(Math.abs(D.net))}</td></tr></tbody></table></div>`;
+}
+const vatDoc=()=>`<div><b>الفترة الضريبية: من ${dmyV(vp.f)} إلى ${dmyV(vp.t)}</b></div>${db.org?.vat?'':'<div>الرقم الضريبي: غير مسجل</div>'}${vatTable()}`;
+renderVAT=function(){
+  if(!vp.f){const n=today(),y=+n.slice(0,4),q=Math.floor((+n.slice(5,7)-1)/3)*3,iso=d=>d.toISOString().slice(0,10);vp.f=iso(new Date(Date.UTC(y,q,1)));vp.t=iso(new Date(Date.UTC(y,q+3,0)))}
+  $('vat').innerHTML=`<h2>تقرير ضريبة القيمة المضافة</h2><div class="toolbar vat-bar"><label class="inl">من <input type="date" id="vt-f" value="${vp.f}"></label><label class="inl">إلى <input type="date" id="vt-t" value="${vp.t}"></label>
+    <button onclick="vatShow()">عرض التقرير</button><button class="sec" onclick="vatOut('print')">طباعة</button><button class="sec" onclick="vatOut('pdf')">تصدير PDF</button><button class="sec" onclick="vatOut('xls')">تصدير Excel</button></div>${vatTable()}`;
+};
+function vatShow(){const f=val('vt-f'),t=val('vt-t');if(!isDate(f)||!isDate(t))return toast('حدد تاريخ البداية والنهاية','err');if(f>t)return toast('تاريخ النهاية يجب أن يكون مساوياً أو أكبر من تاريخ البداية','err');vp.f=f;vp.t=t;renderVAT()}
+function vatOut(how){output(how,'تقرير ضريبة القيمة المضافة',vatDoc())}
+function vatDetail(k){
+  const [s,c]=k.split('|'),L=vatData().pick(s,c);
+  openModal('تفاصيل العمليات',L.length?`<div class="scroll"><table><thead><tr>${['التاريخ','رقم الفاتورة / القيد','العميل / المورد','نوع العملية','قبل الضريبة','النسبة','الضريبة','شامل الضريبة','التصنيف','الأصل'].map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${L.map(o=>`<tr><td>${o.j.dt}</td><td>${esc(o.x?.no||docNo(o.j))}</td><td>${esc(o.name)}</td><td>${o.type}</td><td>${money(o.base)}</td><td>${o.base?Math.round(o.tax/o.base*100):0}%</td><td>${money(o.tax)}</td><td>${money(r2(o.base+o.tax))}</td><td><select data-id="${esc(o.id)}" onchange="vatClass(this)">${VC[s].map(([v,n])=>`<option value="${v}" ${v===o.cat?'selected':''}>${n}</option>`).join('')}</select></td><td><button class="sm" data-j="${esc(o.j.id)}" onclick="vatOpen(this.dataset.j)">فتح</button></td></tr>`).join('')}</tbody></table></div>`:'<p>لا توجد عمليات لهذا البند</p>',null);
+}
+function vatClass(e){const id=e.dataset.id,v=e.value;closeModal();tx(()=>{(db.vatCat=db.vatCat||{})[id]=v},'تم تغيير التصنيف')}
+function vatOpen(jid){
+  const j=db.j.find(x=>x.id===jid);
+  for(const k of ['sale','purchase','sret','pret']){const x=db[DOC[k].store].find(d=>d.jid===jid||(d.no&&d.no===j.ref));if(x)return openModal(DOC[k].t+' '+x.no,docBody(k,x),null)}
+  closeModal();printEntry(jid);
+}
+$('vat').addEventListener('click',e=>{const s=e.target.closest('.vl');if(s)vatDetail(s.dataset.k)});
+PAGES.vat=renderVAT;
+REPORT_LIST.splice(REPORT_LIST.findIndex(x=>x[0]==='vat'),1);
+MENU.find(m=>m.t==='التقارير').kids=[...REPORT_LIST.map(([k,n])=>({t:n,p:'report',m:k})),{t:'تقرير ضريبة القيمة المضافة',p:'vat'}];
+buildMenu();
+document.head.insertAdjacentHTML('beforeend','<style>.vat-t{width:100%;min-width:520px;background:#fff}.vat-t th{background:#0b5d36;color:#fff}.vat-t td{color:#111;font-size:14px}.vat-t tr.vg td{background:#dcefe2;font-weight:700}.vat-t tr.vnet td{color:#c00000;font-weight:800;font-size:16px}.vat-t .vl{cursor:pointer;text-decoration:underline dotted}.vat-t,.vat-t *{-webkit-print-color-adjust:exact;print-color-adjust:exact}.pdf-page .vat-t .vl,#printdoc .vl{text-decoration:none}.vat-bar{flex-wrap:wrap;gap:8px}@media(max-width:600px){.vat-t{min-width:0}.vat-t td,.vat-t th{font-size:11px;padding:6px 4px}}</style>');
 nav('dash');
 </script>
 </body>
