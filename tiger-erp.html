@@ -1670,6 +1670,131 @@ function renderAll(keep){
   const draw=()=>{if(!keep)formOp=newId();PAGES[activePage]()};
   keep?keepForm(draw):draw();
 }
+const renderCOA0=renderCOA,renderReport0=renderReport;
+// ===== دليل الحسابات الشجري =====
+const _getAcc=getAcc;
+getAcc=function(raw,depth){const a=_getAcc(raw,depth),n=db.coaNames?.[a.key];if(n)a.name=n;return a};
+function coaNodes(){
+  accCache={};
+  const list=[...HEADERS.map(c=>({c,key:'h:'+c,n:db.coaNames?.['h:'+c]||DEFAULT_COA[c],h:1})),...allAccs().filter(a=>a.type).map(a=>({c:a.code,key:a.key,n:a.name,a}))];
+  const byC={};list.forEach(x=>byC[x.c]=byC[x.c]||x);
+  list.forEach(x=>{
+    let p=db.coa[x.key]?.up;
+    if(!byC[p]){p='';if(x.a&&x.c.includes('-'))p=x.c.split('-')[0];else for(let i=x.c.length-1;i>0&&!p;i--)if(byC[x.c.slice(0,i)])p=x.c.slice(0,i)}
+    x.up=p===x.c?'':p;x.kids=[];
+  });
+  list.forEach(x=>byC[x.up]?.kids.push(x));
+  return {list,byC};
+}
+const under=(x,out=[])=>{out.push(x);x.kids.forEach(k=>under(k,out));return out};
+const ico=(d)=>`<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2">${d}</svg>`;
+const coaBtn=(fn,k,cl,t,d)=>`<button class="coa-b ${cl}" title="${t}" aria-label="${t}" data-k="${esc(k)}" onclick="${fn}(this.dataset.k)">${ico(d)}</button>`;
+renderCOA=function(){
+  renderCOA0();
+  const b=balances(),{list,byC}=coaNodes(),rows=[],seen=new Set();
+  const walk=(x,l)=>{if(seen.has(x))return;seen.add(x);
+    rows.push([x.c,`<span style="padding-inline-start:${l*16}px;${x.kids.length?'font-weight:700':''}">${l?'↳ ':''}${esc(x.n)}</span>`,TYPE_NAMES[x.c[0]]||TYPE_NAMES[0],money(sum(under(x),y=>y.a?b[y.key]:0)),
+      `<span class="coa-acts">${coaBtn('editAcc',x.key,'e','تعديل الحساب','<path d="M4 20h4L19 9l-4-4L4 16z"/>')}${coaBtn('removeAcc',x.key,'d','حذف الحساب','<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>')}${coaBtn('addSub',x.key,'a','إضافة حساب فرعي','<path d="M12 5v14M5 12h14"/>')}</span>`]);
+    x.kids.sort((p,q)=>p.c.localeCompare(q.c)).forEach(k=>walk(k,l+1))};
+  list.filter(x=>!byC[x.up]).sort((p,q)=>p.c.localeCompare(q.c)).forEach(x=>walk(x,0));
+  const old=$('coa').querySelector('.listbox');
+  old.outerHTML=listBox('دليل الحسابات',['الكود','اسم الحساب','النوع','الرصيد',ACT],rows);
+};
+const codeUsed=(c,self)=>coaNodes().list.some(x=>x.c===c&&x.key!==self)||(db.coa[c]!==undefined&&c!==self)||!!CODE2KEY[c]||!!DEFAULT_COA[c]||!!db.accMap[c];
+const hasEntries=k=>db.j.some(j=>j.lines.some(l=>getAcc(l[0]).key===k));
+const findAcc=k=>coaNodes().list.find(x=>x.key===k);
+const isCustom=k=>db.coa[k]!==undefined&&!DEFAULT_COA[k]&&!CODE2KEY[k];
+const typeSel=(t,off)=>`<select id="ac-t" ${off?'disabled':''}>${[1,2,3,4,5,6].map(i=>`<option value="${i}" ${i==t?'selected':''}>${TYPE_NAMES[i]}</option>`).join('')}</select>`;
+function commit(fn,msg){let ok=false;tx(()=>{fn();accCache={};ok=true},msg);return ok}
+function editAcc(k){
+  const x=findAcc(k),cu=isCustom(k),used=hasEntries(k)||x.kids.length,blocked=under(x);
+  const ups=coaNodes().list.filter(y=>!blocked.some(z=>z.key===y.key)&&y.c!=='—'&&!y.c.includes('-'));
+  openModal('تعديل الحساب',`<div class="fgrid"><label>كود الحساب<input id="ac-c" value="${esc(x.c)}" ${cu?'':'disabled'}></label><label>اسم الحساب<input id="ac-n" value="${esc(x.n)}" ${x.c.includes('-')?'disabled':''}></label><label>نوع الحساب${typeSel(x.c[0],!cu||used)}</label><label>الحساب الرئيسي<select id="ac-u" ${cu?'':'disabled'}><option value="">— بدون —</option>${ups.map(y=>`<option value="${y.c}" ${y.c===x.up?'selected':''}>${y.c} - ${esc(y.n)}</option>`).join('')}</select></label></div>${cu?'':'<p>هذا حساب أساسي أو مرتبط بصفحة أخرى: كوده ونوعه ثابتان.</p>'}`,()=>commit(()=>{
+    const n=val('ac-n'),c=cu?enDigits(val('ac-c')):x.c;
+    if(!n)fail('أدخل اسم الحساب');
+    if(coaNodes().list.some(y=>y.key!==k&&y.n===n))fail('يوجد حساب بنفس الاسم');
+    if(!cu){if(x.c.includes('-'))fail('يُعدَّل اسم العميل أو المورد من صفحته');(db.coaNames=db.coaNames||{})[k]=n;return}
+    const t=used?x.c[0]:val('ac-t'),up=val('ac-u');
+    if(!/^[1-6]\d{2,7}$/.test(c))fail('الكود من 3 إلى 8 أرقام');
+    if(c[0]!==t)fail('الكود يجب أن يبدأ برقم نوع الحساب ('+t+')');
+    if(up&&up[0]!==t)fail('الحساب الرئيسي يجب أن يكون من نفس النوع');
+    if(c!==k&&codeUsed(c,k))fail('الكود مستخدم');
+    const old=db.coa[k],oldName=x.n;
+    db.coa[c]={...(typeof old==='object'?old:{}),name:n,up};
+    if(db.coaNames)delete db.coaNames[k];
+    if(c!==k){delete db.coa[k];Object.keys(db.accMap).forEach(a=>{if(db.accMap[a]===k)db.accMap[a]=c});db.accMap[k]=c;
+      Object.values(db.coa).forEach(v=>{if(v?.up===k)v.up=c});}
+    if(n!==oldName&&db.j.some(j=>j.lines.some(l=>l[0]===oldName)))db.accMap[oldName]=c;
+  },'تم تعديل الحساب'));
+}
+function removeAcc(k){
+  const x=findAcc(k);
+  const why=x.kids.length?'توجد حسابات فرعية تابعة له':db.j.some(j=>isOpening(j)&&j.lines.some(l=>getAcc(l[0]).key===k))?'له رصيد افتتاحي':hasEntries(k)?'توجد قيود محاسبية مرتبطة به':
+    DOC_STORES.some(s=>db[s].some(d=>Object.values(d).includes(k)))?'توجد فواتير أو سندات مرتبطة به':!isCustom(k)?'إنه حساب أساسي في النظام أو يُدار من صفحة أخرى':'';
+  if(why)return toast('لا يمكن حذف الحساب لأن '+why,'err');
+  openModal('حذف الحساب',`<p>هل أنت متأكد من حذف هذا الحساب؟</p><p><b>${esc(x.c+' - '+x.n)}</b></p>`,()=>commit(()=>{delete db.coa[k]},'تم حذف الحساب'),'تأكيد الحذف');
+}
+function addSub(k){
+  const p=findAcc(k);
+  if(p.c==='—'||p.c.includes('-'))return toast('أضف العملاء والموردين من صفحتهم','err');
+  let c=p.c.length<3?p.c.padEnd(3,'0')+'1':p.c+'01';
+  while(codeUsed(c))c=String(+c+1);
+  openModal('إضافة حساب فرعي',`<div class="fgrid"><label>الحساب الرئيسي<input value="${esc(p.c+' - '+p.n)}" disabled></label><label>كود الحساب الفرعي<input id="ac-c" value="${c}"></label><label>اسم الحساب الفرعي<input id="ac-n"></label><label>نوع الحساب${typeSel(p.c[0],true)}</label></div>`,()=>commit(()=>{
+    const code=enDigits(val('ac-c')),n=val('ac-n');
+    if(!/^[1-6]\d{2,7}$/.test(code)||code[0]!==p.c[0])fail('الكود من 3 إلى 8 أرقام ويبدأ بـ '+p.c[0]);
+    if(codeUsed(code))fail('الكود مستخدم');
+    if(!n)fail('أدخل اسم الحساب');if(coaNodes().list.some(y=>y.n===n))fail('يوجد حساب بنفس الاسم');
+    db.coa[code]={name:n,up:p.c};
+  },'تمت إضافة الحساب الفرعي'));
+}
+// ===== تقارير إضافية =====
+const moveRep=(f,t,pick)=>{const L=sorted(mv(f,t)).filter(x=>pick(x.A)&&(x.o||x.d||x.c));
+  return tbl(['الكود','الحساب','رصيد أول الفترة','مدين','دائن','رصيد آخر الفترة'],[...L.map(x=>[x.A.code,esc(x.A.name),side(x.o),money(x.d),money(x.c),side(endBal(x))]),{f:['','الإجمالي',side(sum(L,x=>x.o)),money(sum(L,x=>x.d)),money(sum(L,x=>x.c)),side(sum(L,endBal))]}])};
+const lineRep=(f,t,pick,sign)=>{const R=[];let s=0;inRange(db.j,f,t).filter(j=>!isOpening(j)).forEach(j=>j.lines.forEach(([a,d,c])=>{const A=getAcc(a);if(!pick(A))return;const v=r2(sign*((+d||0)-(+c||0)));s=r2(s+v);R.push([j.dt,j.jn,esc(A.name),esc(j.desc),money(v)])}));
+  return tbl(['التاريخ','رقم القيد','الحساب','البيان','المبلغ'],[...R,{f:['','','','الإجمالي',money(s)]}])};
+Object.assign(RP,{
+  exp:(f,t)=>lineRep(f,t,A=>A.type===6,1),
+  rev:(f,t)=>lineRep(f,t,A=>A.type===4,-1),
+  cash:(f,t)=>moveRep(f,t,A=>A.bank),
+  ar:(f,t)=>moveRep(f,t,A=>/^110[368]/.test(A.code)),
+  fa:(f,t)=>moveRep(f,t,A=>A.code.startsWith('12')),
+  pay:(f,t)=>lineRep(f,t,A=>A.key==='salary',1)
+});
+REPORT_LIST.push(['exp','تقرير المصروفات'],['rev','تقرير الإيرادات'],['cash','تقرير البنك والخزينة'],['ar','تقرير العهد والذمم المدينة'],['fa','تقرير الأصول الثابتة'],['pay','تقرير الموظفين والرواتب']);
+MENU.find(m=>m.t==='التقارير').kids=REPORT_LIST.map(([k,n])=>({t:n,p:'report',m:k}));
+buildMenu();
+// ===== شريط الفترة =====
+function quick(p){
+  const n=today(),y=n.slice(0,4),d=new Date(n+'T00:00:00Z'),iso=x=>x.toISOString().slice(0,10);
+  if(p==='d')return[n,n];
+  if(p==='w'){d.setUTCDate(d.getUTCDate()-d.getUTCDay());const a=iso(d);d.setUTCDate(d.getUTCDate()+6);return[a,iso(d)]}
+  if(p==='m')return[n.slice(0,8)+'01',iso(new Date(Date.UTC(+y,+n.slice(5,7),0)))];
+  return[y+'-01-01',y+'-12-31'];
+}
+const dmy=s=>s.split('-').reverse().join('/');
+renderReport=function(){
+  if(!rep.from)[rep.from,rep.to]=quick('y');
+  rep.p='c';renderReport0();
+  const bar=$('report').querySelector('.rep-bar'),f=rep.from,t=rep.to,k=activeMode,snap=k==='bs'||k==='ap_age';
+  bar.querySelector('#rp-p').closest('label').remove();
+  const box=bar.querySelector('#rp-c');box.hidden=false;
+  $('rp-f').value=f;$('rp-t').value=t;$('rp-f').lang=$('rp-t').lang='ar';
+  const go=$('rp-go');go.textContent='عرض التقرير';go.className='';
+  go.insertAdjacentHTML('afterend',[['d','اليوم'],['w','هذا الأسبوع'],['m','هذا الشهر'],['y','هذا العام'],['','مسح الفلتر']].map(([p,n])=>`<button class="sec sm" onclick="setPeriod('${p}')">${n}</button>`).join(''));
+  const h=$('rep-body').querySelector('.rep-period');
+  h.innerHTML=snap?`كما في <bdi>${dmy(t)}</bdi>`:`الفترة من <bdi>${dmy(f)}</bdi> إلى <bdi>${dmy(t)}</bdi>`;
+  if(!db.j.some(j=>(j.dt||'')<=t&&(snap||(j.dt||'')>=f)))h.insertAdjacentHTML('afterend','<div class="alert-box">لا توجد بيانات خلال الفترة المحددة</div>');
+};
+repSearch=function(){
+  const f=val('rp-f'),t=val('rp-t');
+  if(!isDate(f)||!isDate(t))return toast('حدد تاريخ البداية والنهاية','err');
+  if(f>t)return toast('تاريخ النهاية يجب أن يكون مساوياً أو أكبر من تاريخ البداية','err');
+  rep.from=f;rep.to=t;if($('rp-acc'))rep.acc[activeMode]=$('rp-acc').value;if($('rp-d'))rep.detail=$('rp-d').checked;
+  renderReport();
+};
+function setPeriod(p){[rep.from,rep.to]=quick(p||'y');$('rp-f').value=rep.from;$('rp-t').value=rep.to;repSearch()}
+PAGES.coa=renderCOA;PAGES.report=renderReport;
+document.head.insertAdjacentHTML('beforeend','<style>.coa-acts{display:inline-flex;gap:5px;white-space:nowrap}button.coa-b{padding:5px 7px;margin:0;background:#fff;border:1px solid;line-height:0;min-width:0}.coa-b.e{color:#0b57d0}.coa-b.d{color:#c5221f}.coa-b.a{color:#0a7a42}.rep-bar{flex-wrap:wrap;gap:6px}#rp-c{display:inline-flex;gap:6px}#rp-c input{color:#111;min-width:0;width:140px}@media(max-width:600px){#rp-c input{width:120px}}</style>');
 nav('dash');
 </script>
 </body>
