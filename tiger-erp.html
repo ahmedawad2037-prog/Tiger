@@ -1803,29 +1803,34 @@ function vatOps(f,t){
   });
   return out;
 }
+const is15=o=>o.base&&Math.abs(o.tax-r2(o.base*.15))<=0.05;
+// المعادلة: غير شامل = الشامل ÷ 1.15 ، الضريبة = الشامل − غير الشامل
 function vatData(){
-  const O=vatOps(vp.f,vp.t),pick=(s,c)=>O.filter(o=>o.side===s&&(!c||o.cat===c));
-  const out=sum(pick('s'),o=>o.tax),inp=sum(pick('p'),o=>o.tax),rcm=sum(pick('p','rcm'),o=>o.tax);
-  return{O,pick,out,inp,rcm,net:r2(out+rcm-inp)};
+  const O=vatOps(vp.f,vp.t),pick=(s,c)=>O.filter(o=>o.side===s&&(c==='tax'?o.cat==='std'||o.cat==='cus':!c||o.cat===c));
+  const side=s=>{const L=pick(s,'tax'),A=L.filter(is15),B=L.filter(o=>!is15(o)),g15=sum(A,o=>o.base+o.tax),n15=r2(g15/1.15);
+    const gross=r2(g15+sum(B,o=>o.base+o.tax)),net=r2(n15+sum(B,o=>o.base));return{gross,net,tax:r2(gross-net),other:B.length}};
+  const S=side('s'),P=side('p');
+  return{O,pick,S,P,out:S.tax,inp:P.tax,net:r2(S.tax-P.tax)};
 }
 const dmyV=s=>s.split('-').reverse().join('/');
 function vatTable(){
-  const D=vatData();
-  const cell=(v,k)=>`<td class="n"><span class="vl" data-k="${k}">${money(v)}</span></td>`;
-  const row=(n,list,k,cl='')=>{const b=sum(list,o=>o.base),x=sum(list,o=>o.tax);return `<tr class="${cl}"><td>${n}</td>${cell(r2(b+x),k)}${cell(b,k)}${cell(x,k)}</tr>`};
-  const sec=(s,title,total)=>`<tr class="vg"><td colspan="4">${title}</td></tr>${VC[s].map(([c,n])=>row(n,D.pick(s,c),s+'|'+c)).join('')}${row(total,D.pick(s),s+'|','vg')}`;
-  return `<div class="scroll"><table class="vat-t land"><thead><tr><th>البيان</th><th>المبلغ شامل الضريبة</th><th>المبلغ قبل الضريبة</th><th>المستحق (ضريبة القيمة المضافة)</th></tr></thead><tbody>
-    ${sec('s','ضريبة القيمة المضافة على المبيعات','إجمالي المبيعات')}${sec('p','ضريبة القيمة المضافة على المشتريات','إجمالي المشتريات')}
-    ${D.rcm?`<tr><td>ضريبة مخرجات الاحتساب العكسي (تضاف)</td><td></td><td></td><td class="n">${money(D.rcm)}</td></tr>`:''}
-    <tr class="vg vnet"><td colspan="3">${D.net<0?'رصيد ضريبة قابل للاسترداد أو الترحيل':'صافي الضريبة المستحقة للفترة الحالية'}</td><td class="n">${money(Math.abs(D.net))}</td></tr></tbody></table></div>`;
+  const D=vatData(),v=(x,k)=>`<span class="vl" data-k="${k}">${money(x)}</span>`;
+  const sec=(s,T,a,b,c)=>`<tr><td>${a}</td><td class="n">${v(T.gross,s+'|tax')}</td><td></td></tr><tr><td>${b}</td><td class="n">${v(T.net,s+'|tax')}</td><td></td></tr><tr class="vg"><td>${c}</td><td></td><td class="n">${v(T.tax,s+'|tax')}</td></tr>`;
+  const rest=['s','p'].flatMap(s=>VC[s].filter(([c])=>c!=='std'&&c!=='cus').map(([c,n])=>({n,k:s+'|'+c,L:D.pick(s,c)}))).filter(r=>r.L.length);
+  return `${D.S.other+D.P.other?'<div class="alert-box">توجد عمليات ضريبتها ليست 15%، وحُسبت بالضريبة المسجلة فيها. اضغط المبلغ لمراجعتها.</div>':''}<div class="scroll"><table class="vat-t land"><thead><tr><th>البيان</th><th>المبلغ</th><th>الضريبة المستحقة</th></tr></thead><tbody>
+    ${sec('s',D.S,'إجمالي المبيعات شامل الضريبة','إجمالي المبيعات غير شامل الضريبة','ضريبة المبيعات')}
+    ${sec('p',D.P,'إجمالي المشتريات شامل الضريبة','إجمالي المشتريات غير شامل الضريبة','ضريبة المشتريات')}
+    <tr class="vg vnet"><td colspan="2">صافي الضريبة المستحقة — ${D.net<0?'رصيد ضريبي دائن':'المبلغ المطلوب سداده'}</td><td class="n">${money(Math.abs(D.net))}</td></tr></tbody></table></div>
+    ${rest.length?`<h3>عمليات خارج معادلة 15%</h3><div class="scroll"><table class="vat-t"><thead><tr><th>البيان</th><th>المبلغ قبل الضريبة</th></tr></thead><tbody>${rest.map(r=>`<tr><td>${r.n}</td><td class="n">${v(sum(r.L,o=>o.base),r.k)}</td></tr>`).join('')}</tbody></table></div>`:''}`;
 }
 const vatDoc=()=>`<div><b>الفترة الضريبية: من ${dmyV(vp.f)} إلى ${dmyV(vp.t)}</b></div>${db.org?.vat?'':'<div>الرقم الضريبي: غير مسجل</div>'}${vatTable()}`;
 renderVAT=function(){
   if(!vp.f){const n=today(),y=+n.slice(0,4),q=Math.floor((+n.slice(5,7)-1)/3)*3,iso=d=>d.toISOString().slice(0,10);vp.f=iso(new Date(Date.UTC(y,q,1)));vp.t=iso(new Date(Date.UTC(y,q+3,0)))}
-  $('vat').innerHTML=`<h2>تقرير ضريبة القيمة المضافة</h2><div class="toolbar vat-bar"><label class="inl">من <input type="date" id="vt-f" value="${vp.f}"></label><label class="inl">إلى <input type="date" id="vt-t" value="${vp.t}"></label>
-    <button onclick="vatShow()">عرض التقرير</button><button class="sec" onclick="vatOut('print')">طباعة</button><button class="sec" onclick="vatOut('pdf')">تصدير PDF</button><button class="sec" onclick="vatOut('xls')">تصدير Excel</button></div>${vatTable()}`;
+  $('vat').innerHTML=`<h2>تقرير ضريبة القيمة المضافة</h2><div class="toolbar vat-bar"><label class="inl">من <input type="date" id="vt-f" value="${vp.f}" onchange="vatAuto()"></label><label class="inl">إلى <input type="date" id="vt-t" value="${vp.t}" onchange="vatAuto()"></label>
+    <button onclick="vatShow()">عرض التقرير</button><button class="sec" onclick="vatOut('print')">طباعة</button><button class="sec" onclick="vatOut('pdf')">تصدير PDF</button><button class="sec" onclick="vatOut('xls')">تصدير Excel</button></div><div id="vt-body">${vatTable()}</div>`;
 };
-function vatShow(){const f=val('vt-f'),t=val('vt-t');if(!isDate(f)||!isDate(t))return toast('حدد تاريخ البداية والنهاية','err');if(f>t)return toast('تاريخ النهاية يجب أن يكون مساوياً أو أكبر من تاريخ البداية','err');vp.f=f;vp.t=t;renderVAT()}
+function vatAuto(){const f=val('vt-f'),t=val('vt-t');if(f>='2000'&&t>='2000'&&f<=t)vatShow()}
+function vatShow(){const f=val('vt-f'),t=val('vt-t');if(!isDate(f)||!isDate(t))return toast('حدد تاريخ البداية والنهاية','err');if(f>t)return toast('تاريخ النهاية يجب أن يكون مساوياً أو أكبر من تاريخ البداية','err');vp.f=f;vp.t=t;$('vt-body').innerHTML=vatTable()}
 function vatOut(how){output(how,'تقرير ضريبة القيمة المضافة',vatDoc())}
 function vatDetail(k){
   const [s,c]=k.split('|'),L=vatData().pick(s,c);
