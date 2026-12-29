@@ -180,7 +180,6 @@ tr.h td{background:#e4efe7!important;font-weight:900;color:var(--green-dark)}
     <section id="inventory"></section>
     <!-- 11. المصروفات -->
     <section id="expenses"></section>
-    <section id="payroll-page"></section>
     <!-- 12. القيود اليدوية -->
     <section id="manual"></section>
     <!-- 13. الضريبة -->
@@ -404,8 +403,7 @@ const MENU=[
     {t:'البنك والخزينة',p:'banks-page'},
     {t:'التطبيقات',p:'apps-page'},
     {t:'العهد',p:'custody-page'},
-    {t:'الذمم المدينة',p:'ar-page'},
-    {t:'المخزون',p:'inventory'}
+    {t:'الذمم المدينة',p:'ar-page'}
   ]},
   {t:'الأصول الثابتة',p:'assets',i:'build'},
   {t:'الالتزامات',i:'doc',kids:[
@@ -415,19 +413,12 @@ const MENU=[
   {t:'حقوق الملكية',p:'equity',i:'pie'},
   {t:'الدخل',p:'income-page',i:'up'},
   {t:'المبيعات',p:'sale',i:'cart'},
-  {t:'المشتريات',i:'doc',kids:[
-    {t:'فاتورة مشتريات',p:'purchase'},
-    {t:'المصروفات',p:'expenses'},
-    {t:'مسير الرواتب',p:'payroll-page'}
-  ]},
+  {t:'المشتريات',p:'purchase',i:'doc'},
+  {t:'المخزون',p:'inventory',i:'box'},
+  {t:'المصروفات',p:'expenses',i:'doc'},
   {t:'القيود اليدوية',p:'manual',i:'pen'},
   {t:'الضريبة',p:'vat',i:'tax'},
-  {t:'التقارير',i:'bar',kids:[
-    {t:'القوائم المالية',rep:'fs'},
-    {t:'ميزان المراجعة',rep:'tb'},
-    {t:'دفتر الأستاذ',rep:'ledger'},
-    ...REPORT_LIST.filter(([k])=>!['tb','ledger'].includes(k)).map(([k,n])=>({t:n,rep:k}))
-  ]}
+  {t:'التقارير',i:'bar',kids:REPORT_LIST.map(([k,n])=>({t:n,rep:k}))}
 ];
 let activePage='dash', activeReport='tb';
 function buildMenu(){
@@ -603,8 +594,7 @@ function renderBanks(){
   db.j.forEach(j=>(j.lines||[]).forEach(([a,d,c])=>{
     if(db.banks[a]){
       totalIn=r2(totalIn+d);totalOut=r2(totalOut+c);
-      const opType = j.ref==='RV'?'قبض':j.ref==='PV'?'صرف':j.ref==='TRF'?'تحويل':(d>0?'قبض':'صرف');
-      rows.push([j.dt,j.jn,db.banks[a].name,opType,esc(j.desc),money(d),money(c),money(b[a]||0),db.banks[a].type==='cash'?'نقدي':'بنكي',esc(j.ref||'—'),`<button class="sm sec" onclick="alert('${esc(j.desc)}')">تفاصيل</button>`]);
+      rows.push([j.dt,j.jn,db.banks[a].name,j.ref||'عملية',esc(j.desc),money(d),money(c),money(b[a]||0),db.banks[a].type==='cash'?'نقدي':'بنكي',esc(j.ref||'—'),`<button class="sm sec" onclick="alert('${esc(j.desc)}')">تفاصيل</button>`]);
     }
   }));
   $('banks-page').innerHTML=`
@@ -623,7 +613,7 @@ function renderBanks(){
       <div class="kpi red"><small>إجمالي المدفوعات</small><b>${sar(totalOut)}</b></div>
       <div class="kpi"><small>إجمالي النقدي والبنكي</small><b>${sar(bankTotal+cashBal)}</b></div>
     </div>
-    <div id="banks-tbl">${tbl(['التاريخ','رقم العملية','الحساب','نوع العملية','البيان','مدين','دائن','الرصيد الحالي','طريقة الدفع','المرجع','إجراءات'],rows.reverse())}</div>`;
+    <div id="banks-tbl">${tbl(['التاريخ','رقم العملية','الحساب','نوع العملية','البيان','وارد','صادر','الرصيد الحالي','طريقة الدفع','المرجع','إجراءات'],rows.reverse())}</div>`;
 }
 function openAddBankModal(){
   openModal('إضافة بنك أو خزينة جديدة',`<div class="fgrid">
@@ -780,54 +770,19 @@ function settleCustody(i){
 // 3.4 الذمم المدينة
 function renderAR(){
   const b=balances();
-  const custAccs=Object.entries(b).filter(([k,v])=>(k==='customers'||k.startsWith('عميل: '))&&Math.abs(v)>0.01);
-  const arTotal=r2(sum(custAccs,([,v])=>v));
   const creditSales=db.s.filter(x=>x.pay==='credit');
+  const arTotal=r2((b.customers||0)+sum(Object.keys(b).filter(k=>k.startsWith('عميل: ')),k=>b[k]));
   const totalBilled=sum(creditSales,x=>x.net+x.tax);
   const collected=Math.max(0,r2(totalBilled-arTotal));
   $('ar-page').innerHTML=`
-    <h2>الذمم المدينة (العملاء) <div style="display:flex;gap:6px;flex-wrap:wrap">
-      <button onclick="openARModal()">+ إضافة ذمة مدينة</button>
-      <button class="gold" onclick="openARCollectModal()">+ سند قبض / تحصيل</button>
-    </div></h2>
+    <h2>الذمم المدينة (العملاء) <button onclick="openBankModal('rcpt')">+ سند قبض من عميل</button></h2>
     <div class="kpi-grid">
       <div class="kpi"><small>إجمالي الذمم المدينة</small><b>${sar(arTotal)}</b></div>
       <div class="kpi green"><small>المبالغ المحصلة</small><b>${sar(collected)}</b></div>
       <div class="kpi warn"><small>المبالغ غير المحصلة</small><b>${sar(arTotal)}</b></div>
       <div class="kpi red"><small>فواتير آجلة</small><b>${creditSales.length}</b></div>
     </div>
-    <h3>أرصدة العملاء الحالية</h3>
-    ${tbl(['الحساب','الرصيد المتبقي (ر.س)','الحالة'],custAccs.map(([k,v])=>[esc(accName(k)),money(v),v>0?'<span class="badge b-warn">مستحق</span>':'<span class="badge b-ok">مسدد</span>']))}
-    <h3>الفواتير الآجلة والذمم المسجلة</h3>
     ${tbl(['رقم الفاتورة','التاريخ','اسم العميل','الإجمالي','الحالة'],creditSales.map(x=>[x.no||'—',x.dt,esc(x.n),money(x.net+x.tax),'<span class="badge b-warn">آجل</span>']))}`;
-}
-function openARModal(){
-  openModal('إضافة ذمة مدينة (عميل)',`<div class="fgrid">
-    <label>اسم العميل<input id="ar-n" placeholder="مثال: شركة النور"></label>
-    <label>المبلغ<input id="ar-amt" type="number" step="0.01"></label>
-    <label>التاريخ<input id="ar-dt" type="date" value="${today()}"></label>
-    <label>البيان<input id="ar-desc" placeholder="رصيد / فاتورة آجلة"></label>
-  </div>`,()=>{
-    const n=$('ar-n').value.trim(), amt=r2($('ar-amt').value), dt=$('ar-dt').value, desc=$('ar-desc').value.trim()||'ذمة مدينة';
-    if(!n||!(amt>0))return alert('أكمل البيانات'),false;
-    db.customers[n]=r2((db.customers[n]||0)+amt);
-    post('ذمة مدينة - '+n+' ('+desc+')',[['عميل: '+n,amt,0],['sales',0,amt]],dt,'AR');
-    return true;
-  });
-}
-function openARCollectModal(){
-  const names=[...new Set([...Object.keys(db.customers||{}),...db.s.filter(x=>x.pay==='credit').map(x=>x.n)])];
-  openModal('تحصيل ذمة مدينة (سند قبض)',`<div class="fgrid">
-    <label>العميل<input id="arc-n" list="ar-dl" value="${esc(names[0]||'')}" placeholder="اسم العميل"></label>
-    <label>الحساب المستلم<select id="arc-bk">${bankOptions(false)}</select></label>
-    <label>المبلغ المحصل<input id="arc-amt" type="number" step="0.01"></label>
-    <label>التاريخ<input id="arc-dt" type="date" value="${today()}"></label>
-  </div><datalist id="ar-dl">${names.map(n=>`<option value="${esc(n)}"></option>`).join('')}</datalist>`,()=>{
-    const n=$('arc-n').value.trim(), bk=$('arc-bk').value, amt=r2($('arc-amt').value), dt=$('arc-dt').value;
-    if(!n||!(amt>0))return alert('أكمل البيانات'),false;
-    post('تحصيل من عميل: '+n,[[bk,amt,0],['عميل: '+n,0,amt]],dt,'RV');
-    return true;
-  });
 }
 
 // 4. الأصول الثابتة
@@ -882,44 +837,13 @@ function runMonthlyDep(){
 // 5. الالتزامات: الحسابات الدائنة & الموردون
 function renderAP(){
   const b=balances();
-  const apEntries=Object.entries(b).filter(([k,v])=>(k==='suppliers'||k.startsWith('مورد: ')||k.startsWith('التزام: '))&&Math.abs(v)>0.01);
-  const apTotal=r2(-sum(apEntries,([,v])=>v));
-  const payRows=[];
-  db.j.forEach(j=>{
-    if(j.ref==='APPV'||j.ref==='PV'){
-      (j.lines||[]).forEach(([a,d,c])=>{
-        if(a==='suppliers'||String(a).startsWith('مورد: ')||String(a).startsWith('التزام: ')){
-          if(d>0)payRows.push([j.dt,j.jn,esc(accName(a)),esc(j.desc),money(d)]);
-        }
-      });
-    }
-  });
+  const apTotal=r2(-(b.suppliers||0)-sum(Object.keys(b).filter(k=>k.startsWith('مورد: ')||k.startsWith('التزام: ')),k=>b[k]));
   $('ap-page').innerHTML=`
-    <h2>الحسابات الدائنة <button class="red" onclick="openAPPayModal()">- سند صرف / سداد التزام</button></h2>
+    <h2>الحسابات الدائنة <button class="red" onclick="openBankModal('pay')">- سند صرف / سداد التزام</button></h2>
     <div class="kpi-grid">
       <div class="kpi warn"><small>إجمالي الحسابات الدائنة</small><b>${sar(apTotal)}</b></div>
-      <div class="kpi green"><small>إجمالي سندات الصرف المسددة</small><b>${sar(sum(db.j.filter(j=>j.ref==='APPV'),j=>sum(j.lines.filter(l=>l[1]>0),l=>l[1])))}</b></div>
     </div>
-    <h3>أرصدة الحسابات الدائنة</h3>
-    ${tbl(['الحساب','الرصيد المتبقي (ر.س)'],apEntries.map(([k,v])=>[esc(accName(k)),money(-v)]))}
-    <h3>سندات الصرف المسجلة</h3>
-    ${tbl(['التاريخ','رقم القيد','الحساب','البيان','المبلغ'],payRows.reverse())}`;
-}
-function openAPPayModal(){
-  const b=balances();
-  const accs=Object.keys(b).filter(k=>k==='suppliers'||k.startsWith('مورد: ')||k.startsWith('التزام: '));
-  openModal('سند صرف / سداد حساب دائن',`<div class="fgrid">
-    <label>الحساب الدائن<select id="app-acc">${accs.length?accs.map(k=>`<option value="${esc(k)}">${esc(accName(k))} (${money(-b[k])})</option>`).join(''):'<option value="suppliers">الموردون</option>'}</select></label>
-    <label>حساب الدفع<select id="app-bk">${bankOptions(false)}</select></label>
-    <label>المبلغ<input id="app-amt" type="number" step="0.01"></label>
-    <label>التاريخ<input id="app-dt" type="date" value="${today()}"></label>
-    <label>البيان<input id="app-desc" placeholder="سداد دفعة"></label>
-  </div>`,()=>{
-    const acc=$('app-acc').value, bk=$('app-bk').value, amt=r2($('app-amt').value), dt=$('app-dt').value, desc=$('app-desc').value.trim()||'سداد حساب دائن';
-    if(!(amt>0))return alert('أدخل مبلغاً صحيحاً'),false;
-    post(desc,[[acc,amt,0],[bk,0,amt]],dt,'APPV');
-    return true;
-  });
+    ${tbl(['الحساب','الرصيد المتبقي (ر.س)'],Object.entries(b).filter(([k,v])=>(k==='suppliers'||k.startsWith('مورد: ')||k.startsWith('التزام: '))&&Math.abs(v)>0.01).map(([k,v])=>[esc(accName(k)),money(-v)]))}`;
 }
 function renderSuppliers(){
   const list=Object.entries(db.suppliers);
@@ -983,7 +907,7 @@ function renderSale(){
     <h2>فاتورة مبيعات <span style="font-size:13px;color:var(--muted)">POS / نقدية / آجلة / تطبيقات</span></h2>
     <div class="fgrid">
       <label>التاريخ<input id="sl-dt" type="date" value="${today()}"></label>
-      
+      <label>العميل<input id="sl-cust" value="عميل نقدي"></label>
       <label>اسم الصنف<input id="sl-item" list="items-dl"></label>
       <label>الكمية<input id="sl-qty" type="number" step="any" value="1" oninput="calcSale()"></label>
       <label>سعر الوحدة (قبل الضريبة)<input id="sl-price" type="number" step="0.01" oninput="calcSale()"></label>
@@ -1001,7 +925,7 @@ function calcSale(){
   const net=r2((+$('sl-qty')?.value||0)*(+$('sl-price')?.value||0));
   const rate=(+$('sl-tax')?.value||0)/100;
   const tax=r2(net*rate);
-  if($('sl-tot'))$('sl-tot').textContent=`مبلغ شامل الضريبة: ${sar(net+tax)} | الضريبة: ${sar(tax)} | مبلغ غير الضريبة: ${sar(net)}`;
+  if($('sl-tot'))$('sl-tot').textContent=`الصافي قبل الضريبة: ${sar(net)} | الضريبة: ${sar(tax)} | الإجمالي شامل الضريبة: ${sar(net+tax)}`;
 }
 function saveSale(){
   const dt=$('sl-dt').value, n=$('sl-cust').value.trim()||'عميل نقدي', item=$('sl-item').value.trim(), q=+$('sl-qty').value, price=+$('sl-price').value, rate=(+$('sl-tax').value)/100, pay=$('sl-pay').value;
@@ -1028,20 +952,15 @@ function renderPurchase(){
       <label>المورد<input id="pr-sup" placeholder="اسم المورد"></label>
       <label>رقم فاتورة المورد<input id="pr-ref"></label>
       <label>الصنف<input id="pr-item" list="items-dl"></label>
-      <label>الكمية<input id="pr-qty" type="number" step="any" value="1" oninput="calcPurchase()"></label>
-      <label>سعر الشراء (قبل الضريبة)<input id="pr-price" type="number" step="0.01" oninput="calcPurchase()"></label>
+      <label>الكمية<input id="pr-qty" type="number" step="any" value="1"></label>
+      <label>سعر الشراء (قبل الضريبة)<input id="pr-price" type="number" step="0.01"></label>
       <label>تاريخ الانتهاء<input id="pr-exp" type="date"></label>
-      <label>الضريبة<select id="pr-tax" onchange="calcPurchase()"><option value="15">15%</option><option value="0">0%</option></select></label>
+      <label>الضريبة<select id="pr-tax"><option value="15">15%</option><option value="0">0%</option></select></label>
       <label>طريقة الدفع<select id="pr-pay">${bankOptions(true)}</select></label>
     </div>
-    <div class="box" id="pr-tot" style="font-weight:900;font-size:16px"></div><button onclick="savePurchase()">اعتماد وترحيل فاتورة المشتريات</button>
-    <script>setTimeout(calcPurchase,0)</script><h3>فواتير المشتريات المسجلة</h3>
+    <button onclick="savePurchase()">اعتماد وترحيل فاتورة المشتريات</button>
+    <h3>فواتير المشتريات المسجلة</h3>
     ${tbl(['الرقم','التاريخ','المورد','الصنف','الكمية','الصافي','الضريبة','الإجمالي'],[...db.p].reverse().map(x=>[x.no,x.dt,esc(x.n),esc(x.item),x.q,money(x.net),money(x.tax),money(x.net+x.tax)]))}`;
-}
-function calcPurchase(){
-  const net=r2((+$('pr-qty')?.value||0)*(+$('pr-price')?.value||0));
-  const tax=r2(net*((+$('pr-tax')?.value||0)/100));
-  if($('pr-tot'))$('pr-tot').textContent=`مبلغ شامل الضريبة: ${sar(net+tax)} | الضريبة: ${sar(tax)} | مبلغ غير الضريبة: ${sar(net)}`;
 }
 function savePurchase(){
   const dt=$('pr-dt').value, n=$('pr-sup').value.trim(), item=$('pr-item').value.trim(), q=+$('pr-qty').value, price=+$('pr-price').value, rate=(+$('pr-tax').value)/100, pay=$('pr-pay').value;
@@ -1152,101 +1071,24 @@ function renderVAT(){
     </div>`;
 }
 
-
-function renderPayroll(){
-  const totalSal=sum(db.payroll,x=>x.net);
-  $('payroll-page').innerHTML=`
-    <h2>مسير الرواتب <button onclick="openPayrollModal()">+ إضافة راتب موظف</button></h2>
-    <div class="kpi-grid">
-      <div class="kpi info"><small>عدد الموظفين في المسير</small><b>${db.payroll.length}</b></div>
-      <div class="kpi warn"><small>إجمالي الرواتب</small><b>${sar(totalSal)}</b></div>
-    </div>
-    ${tbl(['التاريخ','الموظف','الراتب الأساسي','البدلات','الخصومات','الصافي','طريقة الدفع'],[...db.payroll].reverse().map(x=>[x.dt,esc(x.emp),money(x.basic),money(x.allow),money(x.ded),money(x.net),esc(accName(x.pay))]))}`;
-}
-function openPayrollModal(){
-  openModal('إضافة راتب موظف',`<div class="fgrid">
-    <label>التاريخ<input id="py-dt" type="date" value="${today()}"></label>
-    <label>اسم الموظف<input id="py-emp"></label>
-    <label>الراتب الأساسي<input id="py-b" type="number" step="0.01" value="0"></label>
-    <label>البدلات<input id="py-a" type="number" step="0.01" value="0"></label>
-    <label>الخصومات<input id="py-d" type="number" step="0.01" value="0"></label>
-    <label>طريقة الدفع<select id="py-pay">${bankOptions(false)}</select></label>
-  </div>`,()=>{
-    const emp=$('py-emp').value.trim(), b=r2($('py-b').value), a=r2($('py-a').value), d=r2($('py-d').value), net=r2(b+a-d), pay=$('py-pay').value, dt=$('py-dt').value;
-    if(!emp||!(net>0))return alert('أكمل البيانات'),false;
-    post('راتب الموظف: '+emp,[['salary',net,0],[pay,0,net]],dt,'PAY');
-    db.payroll.push({dt,emp,basic:b,allow:a,ded:d,net,pay});
-    return true;
-  });
-}
-
-let repPeriod='all', repFrom='', repTo='';
-function getRepRange(){
-  const t=today(), d=new Date(t+'T00:00:00Z');
-  if(repPeriod==='d')return[t,t];
-  if(repPeriod==='w'){d.setUTCDate(d.getUTCDate()-d.getUTCDay());return[d.toISOString().slice(0,10),t]}
-  if(repPeriod==='m')return[t.slice(0,8)+'01',t];
-  if(repPeriod==='y')return[t.slice(0,4)+'-01-01',t];
-  if(repPeriod==='c')return[repFrom||'0000-01-01',repTo||'9999-12-31'];
-  return['0000-01-01','9999-12-31'];
-}
-function balancesRange(f,to){
-  const b={};
-  db.j.filter(j=>(j.dt||'')>=f&&(j.dt||'')<=to).forEach(j=>(j.lines||[]).forEach(([a,d,c])=>{b[a]=r2((b[a]||0)+(+d||0)-(+c||0))}));
-  return b;
-}
+// 14. التقارير (صفحة مستقلة لكل تقرير بدون قائمة مكررة)
 function renderReport(){
-  const namesMap={fs:'القوائم المالية',tb:'ميزان المراجعة',ledger:'دفتر الأستاذ',gl:'دفتر اليومية'};
-  const title=namesMap[activeReport]||REPORT_LIST.find(x=>x[0]===activeReport)?.[1]||'تقرير';
-  const [f,to]=getRepRange();
-  const b=balancesRange(f,to);
+  const title=REPORT_LIST.find(x=>x[0]===activeReport)?.[1]||'تقرير';
+  const b=balances();
   let body='';
   if(activeReport==='tb'){
-    const rows=Object.entries(b).filter(([,v])=>Math.abs(v)>0.001).map(([k,v])=>[esc(accName(k)),money(Math.max(v,0)),money(Math.max(-v,0))]);
-    const td=sum(Object.values(b),v=>Math.max(v,0)), tc=sum(Object.values(b),v=>Math.max(-v,0));
-    rows.push({h:`الإجمالي — مدين: ${sar(td)} | دائن: ${sar(tc)} | الفرق: ${sar(td-tc)}`});
+    const rows=Object.entries(b).map(([k,v])=>[esc(accName(k)),money(Math.max(v,0)),money(Math.max(-v,0))]);
     body=tbl(['الحساب','مدين','دائن'],rows);
-  }else if(activeReport==='ledger'){
-    const rows=[];
-    Object.keys(b).forEach(k=>{
-      const lines=db.j.filter(j=>(j.dt||'')>=f&&(j.dt||'')<=to).flatMap(j=>j.lines.filter(l=>l[0]===k).map(l=>[j.dt,j.jn,esc(j.desc),money(l[1]),money(l[2])]));
-      if(lines.length){rows.push({h:`حساب: ${esc(accName(k))} (الرصيد: ${sar(b[k])})`});rows.push(...lines)}
-    });
-    body=tbl(['التاريخ','رقم القيد','البيان','مدين','دائن'],rows);
-  }else if(activeReport==='fs'){
-    const rev=r2(-(b.sales||0)-(b.sales_retail||0)-(b.sales_wholesale||0)-(b.sales_apps||0)-(b.other_inc||0));
-    const cogs=r2(b.cost||0), gp=r2(rev-cogs);
-    const expKeys=['rent','power','water','internet','salary','transport','maint','packaging','app_comm','bank_fees','dep_exp','other_exp','inv_loss','inv_diff'];
-    const exp=sum(db.j.filter(j=>(j.dt||'')>=f&&(j.dt||'')<=to).flatMap(j=>j.lines).filter(l=>expKeys.includes(l[0])),l=>l[1]-l[2]);
-    const netInc=r2(gp-exp);
-    const assets=r2((b.cash||0)+(b.raj||0)+(b.riy||0)+(b.mada||0)+(b.stock||0)+(b.customers||0)+(b.custody_acc||0)+(b.app_hs||0)+(b.app_keeta||0)+(b.fa_cost||0)-(b.fa_accum||0));
-    const liab=r2(-(b.suppliers||0)-(b.vout||0));
-    const eq=r2(-(b.cap||0)-(b.profit||0)+netInc);
-    body=`<h3>قائمة الدخل</h3>`+tbl(['البند','المبلغ (ر.س)'],[['إيرادات المبيعات',money(rev)],['تكلفة البضاعة المباعة',money(cogs)],['مجمل الربح',money(gp)],['المصروفات التشغيلية',money(exp)],['صافي الدخل',money(netInc)]])+
-         `<h3>قائمة المركز المالي (الميزانية العمومية)</h3>`+tbl(['البند','المبلغ (ر.س)'],[['إجمالي الأصول',money(assets)],['إجمالي الالتزامات',money(liab)],['حقوق الملكية (شامل صافي الدخل)',money(eq)]]);
   }else if(activeReport==='gl'){
-    body=tbl(['رقم القيد','التاريخ','البيان','الحساب','مدين','دائن'],db.j.filter(j=>(j.dt||'')>=f&&(j.dt||'')<=to).flatMap(j=>j.lines.map(l=>[j.jn,j.dt,esc(j.desc),esc(accName(l[0])),money(l[1]),money(l[2])])));
+    body=tbl(['رقم القيد','التاريخ','البيان','الحساب','مدين','دائن'],db.j.flatMap(j=>j.lines.map(l=>[j.jn,j.dt,esc(j.desc),esc(accName(l[0])),money(l[1]),money(l[2])])));
   }else{
     body=tbl(['الحساب / البند','الرصيد (ر.س)'],Object.entries(b).map(([k,v])=>[esc(accName(k)),money(v)]));
   }
   $('report').innerHTML=`
-    <h2>${title} <div style="display:flex;gap:6px;flex-wrap:wrap">
+    <h2>${title} <div style="display:flex;gap:6px">
       <button class="sec" onclick="printDoc('${title}',$('rep-body').innerHTML)">طباعة / PDF</button>
       <button class="sec" onclick="exportXLS('${activeReport}','${title}',$('rep-body').innerHTML)">Excel</button>
     </div></h2>
-    <div class="toolbar">
-      <select id="rep-p" onchange="repPeriod=this.value">
-        <option value="all" ${repPeriod==='all'?'selected':''}>الكل</option>
-        <option value="d" ${repPeriod==='d'?'selected':''}>اليوم</option>
-        <option value="w" ${repPeriod==='w'?'selected':''}>أسبوع</option>
-        <option value="m" ${repPeriod==='m'?'selected':''}>شهر</option>
-        <option value="y" ${repPeriod==='y'?'selected':''}>سنة</option>
-        <option value="c" ${repPeriod==='c'?'selected':''}>من تاريخ إلى تاريخ</option>
-      </select>
-      <input type="date" id="rep-f" value="${repFrom}" onchange="repFrom=this.value">
-      <input type="date" id="rep-t" value="${repTo}" onchange="repTo=this.value">
-      <button type="button" onclick="repPeriod=$('rep-p').value;repFrom=$('rep-f').value;repTo=$('rep-t').value;renderReport()">بحث</button>
-    </div>
     <div id="rep-body">${body}</div>`;
 }
 
@@ -1284,7 +1126,6 @@ function renderAll(){
   else if(activePage==='purchase')renderPurchase();
   else if(activePage==='inventory')renderInventory();
   else if(activePage==='expenses')renderExpenses();
-  else if(activePage==='payroll-page')renderPayroll();
   else if(activePage==='manual')renderManual();
   else if(activePage==='vat')renderVAT();
   else if(activePage==='report')renderReport();
